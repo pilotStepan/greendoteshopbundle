@@ -6,12 +6,14 @@ use Doctrine\Persistence\ManagerRegistry;
 use Greendot\EshopBundle\Entity\Project\DownloadRequest;
 use Greendot\EshopBundle\Service\ManageMails;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class DefaultDownloadRequestHandler implements DownloadRequestHandlerInterface
 {
     public function __construct(
         private readonly ManagerRegistry $managerRegistry,
         private readonly ManageMails $manageMails,
+        private readonly TranslatorInterface $translator,
         #[Autowire('%kernel.project_dir%/public')]
         private readonly string $publicDir
     ){}
@@ -30,7 +32,7 @@ final class DefaultDownloadRequestHandler implements DownloadRequestHandlerInter
             ->to($downloadRequest->getEmail())
             ->htmlTemplate('/email/download-requests/approve-message.html.twig')
             ->context(['downloadRequest' => $downloadRequest])
-            ->subject('Vyžádaný soubor')
+            ->subject($this->translator->trans('Vyžádaný soubor'))
             ->attachFromPath($uploadPath)
         ;
         $this->manageMails->sendTemplate($mail);

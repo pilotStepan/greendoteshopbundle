@@ -49,6 +49,7 @@ use Greendot\EshopBundle\Repository\Project\CountryRepository;
 use Greendot\EshopBundle\Repository\Project\CurrencyRepository;
 use Greendot\EshopBundle\Repository\Project\ParameterRepository;
 use Greendot\EshopBundle\Url\PurchaseUrlGenerator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class AppExtension extends AbstractExtension
 {
@@ -75,6 +76,7 @@ class AppExtension extends AbstractExtension
         private readonly CurrencyManager            $currencyManager,
         private readonly CalculatedPricesService    $calculatedPricesService,
         private readonly PurchaseUrlGenerator       $purchaseUrlGenerator,
+        private readonly TranslatorInterface        $translator,
     ) {}
 
     public function getFunctions(): array
@@ -193,7 +195,7 @@ class AppExtension extends AbstractExtension
     public function formatPrice(float $price, ?Currency $currency = null, bool $showFree = false): string
     {
         $currency ??= $this->currencyManager->get();
-        return PriceHelper::formatPrice($price, $currency, $showFree);
+        return PriceHelper::formatPrice($price, $currency, $showFree, $this->translator->trans('Zdarma'));
     }
 
     public function getCurrencyFromSession($symbolOnly = false): Currency|string

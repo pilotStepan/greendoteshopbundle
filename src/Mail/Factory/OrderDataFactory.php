@@ -27,6 +27,7 @@ use Greendot\EshopBundle\Service\CurrencyManager;
 use Greendot\EshopBundle\Service\Price\PurchasePriceFactory;
 use Greendot\EshopBundle\Repository\Project\CurrencyRepository;
 use Greendot\EshopBundle\Service\Price\ProductVariantPriceFactory;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Factory to create OrderData for email notifications.
@@ -46,6 +47,7 @@ class OrderDataFactory
         private QRcodeGenerator            $qrGenerator,
         private PurchaseUrlGenerator       $purchaseUrlGenerator,
         private readonly LoggerInterface   $logger,
+        private readonly TranslatorInterface $translator,
         #[Autowire(param: 'greendot_eshop.shop.secondary_currency_name')]
         private string $secondaryCurrencyName,
     ) {}
@@ -192,14 +194,14 @@ class OrderDataFactory
             country: $transportation->getCountry(),
             name: $transportation->getName(),
             description: $transportation->getDescription(),
-            priceCzk: PriceHelper::formatPrice($priceCzk, $czk, freeLabel: 'Bez poplatku'),
-            priceEur: PriceHelper::formatPrice($priceEur, $eur, freeLabel: 'Bez poplatku'),
+            priceCzk: PriceHelper::formatPrice($priceCzk, $czk, freeLabel: $this->translator->trans('Bez poplatku')),
+            priceEur: PriceHelper::formatPrice($priceEur, $eur, freeLabel: $this->translator->trans('Bez poplatku')),
             branchName: $purchase->getBranch()?->getName(),
             mailDescription: $transportation->getDescriptionMail(),
             priceMoneyPrimary: Money::fromCurrency($pricePrimaryValue, $moneyPrimary),
-            pricePrimaryFormatted: PriceHelper::formatPrice($pricePrimaryValue, $moneyPrimary, freeLabel: 'Bez poplatku'),
+            pricePrimaryFormatted: PriceHelper::formatPrice($pricePrimaryValue, $moneyPrimary, freeLabel: $this->translator->trans('Bez poplatku')),
             priceMoneySecondary: Money::fromCurrency($priceSecondaryValue, $moneySecondary),
-            priceSecondaryFormatted: PriceHelper::formatPrice($priceSecondaryValue, $moneySecondary, freeLabel: 'Bez poplatku'),
+            priceSecondaryFormatted: PriceHelper::formatPrice($priceSecondaryValue, $moneySecondary, freeLabel: $this->translator->trans('Bez poplatku')),
         );
     }
 
@@ -220,16 +222,16 @@ class OrderDataFactory
             name: $paymentType->getName(),
             description: $paymentType->getDescription(),
             mailDescription: $paymentType->getDescritionMail(),
-            priceCzk: PriceHelper::formatPrice($priceCzk, $czk, freeLabel: 'Bez poplatku'),
-            priceEur: PriceHelper::formatPrice($priceEur, $eur, freeLabel: 'Bez poplatku'),
+            priceCzk: PriceHelper::formatPrice($priceCzk, $czk, freeLabel: $this->translator->trans('Bez poplatku')),
+            priceEur: PriceHelper::formatPrice($priceEur, $eur, freeLabel: $this->translator->trans('Bez poplatku')),
             bankNumber: $paymentType->getBankNumber(),
             bankAccount: $paymentType->getAccount(),
             bankName: $paymentType->getBankName(),
             bankIban: $paymentType->getIban(),
             priceMoneyPrimary: Money::fromCurrency($pricePrimaryValue, $moneyPrimary),
-            pricePrimaryFormatted: PriceHelper::formatPrice($pricePrimaryValue, $moneyPrimary, freeLabel: 'Bez poplatku'),
+            pricePrimaryFormatted: PriceHelper::formatPrice($pricePrimaryValue, $moneyPrimary, freeLabel: $this->translator->trans('Bez poplatku')),
             priceMoneySecondary: Money::fromCurrency($priceSecondaryValue, $moneySecondary),
-            priceSecondaryFormatted: PriceHelper::formatPrice($priceSecondaryValue, $moneySecondary, freeLabel: 'Bez poplatku'),
+            priceSecondaryFormatted: PriceHelper::formatPrice($priceSecondaryValue, $moneySecondary, freeLabel: $this->translator->trans('Bez poplatku')),
         );
     }
 

@@ -36,6 +36,7 @@ use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
 use Greendot\EshopBundle\Workflow\PurchaseWorkflowContract as PWC;
 use Doctrine\ORM\Query\ResultSetMappingBuilder;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ProductController extends AbstractController
 {
@@ -204,12 +205,13 @@ class ProductController extends AbstractController
         PurchaseRepository $purchaseRepository,
         EntityManagerInterface $entityManager,
         AdClickTracker $adClickTracker,
+        TranslatorInterface $translator,
     ): Response
     {
         $session = $requestStack->getSession();
         if (!$this->getUser() || !$session->has('wishlist')) {
             // Wishlist should be already initialized if the user is logged in
-            return $this->json(['error' => 'Nepodařilo se najít seznam přání'], 400);
+            return $this->json(['error' => $translator->trans('Nepodařilo se najít seznam přání')], 400);
         }
 
         $wishlist = $purchaseRepository->find($session->get('wishlist'));

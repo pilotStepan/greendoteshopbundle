@@ -3,11 +3,13 @@
 namespace Greendot\EshopBundle\Entity\Project;
 
 use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Mapping\Annotation as Gedmo;
+use Gedmo\Translatable\Translatable;
 use Greendot\EshopBundle\Repository\Project\CountryRepository;
 
 
 #[ORM\Entity(repositoryClass: CountryRepository::class)]
-class Country
+class Country implements Translatable
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -17,8 +19,13 @@ class Country
     #[ORM\Column(type: 'string', length: 191, unique: true)]
     private $code;
 
+    /** Country name shown in addresses (order detail, invoices). */
+    #[Gedmo\Translatable]
     #[ORM\Column(type: 'string', length: 255)]
     private $description;
+
+    #[Gedmo\Locale]
+    private $locale;
 
 
     public function __construct()
@@ -54,4 +61,8 @@ class Country
         return $this;
     }
 
+    public function setTranslatableLocale($locale): void
+    {
+        $this->locale = $locale;
+    }
 }

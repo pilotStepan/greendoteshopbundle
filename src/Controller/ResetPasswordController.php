@@ -122,7 +122,7 @@ class ResetPasswordController extends AbstractController
             $this->cleanSessionAfterReset();
             $this->addFlash(
                 'success',
-                'Vaše heslo bylo úspěšně změněno',
+                $translator->trans('Vaše heslo bylo úspěšně změněno'),
             );
             return $this->redirectToRoute('web_homepage');
         }

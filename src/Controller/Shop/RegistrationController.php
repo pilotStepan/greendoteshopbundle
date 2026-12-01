@@ -63,7 +63,8 @@ class RegistrationController extends AbstractController
     public function registerUser(
         Request                     $request,
         UserPasswordHasherInterface $userPasswordHasher,
-        EntityManagerInterface      $entityManager
+        EntityManagerInterface      $entityManager,
+        TranslatorInterface         $translator,
     ): JsonResponse
     {
         try {
@@ -102,7 +103,7 @@ class RegistrationController extends AbstractController
                     $entityManager->flush();
 
                     return $this->json([
-                        'message' => 'Registrace proběhla úspěšně, potvrďte vaši e-mailovou adresu'
+                        'message' => $translator->trans('Registrace proběhla úspěšně, potvrďte vaši e-mailovou adresu')
                     ], 201);
                 } else {
                     $errors = [];
