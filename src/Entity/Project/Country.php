@@ -25,7 +25,7 @@ class Country implements Translatable
     private $description;
 
     #[Gedmo\Locale]
-    private $locale;
+    private ?string $locale = null;
 
 
     public function __construct()
@@ -61,7 +61,7 @@ class Country implements Translatable
         return $this;
     }
 
-    public function setTranslatableLocale($locale): void
+    public function setTranslatableLocale(?string $locale): void
     {
         $this->locale = $locale;
     }
