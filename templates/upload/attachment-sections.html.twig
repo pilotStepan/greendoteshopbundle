@@ -1,0 +1,12 @@
+{% for section in sections %}
+    <section>
+        {% if section.name %}
+            <h2>{{ section.name }}</h2>
+        {% endif %}
+        <ul>
+            {% for upload in section.uploads %}
+                <li><a href="{{ upload.path }}" target="_blank" rel="noopener">{{ upload.title ?: upload.name }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endfor %}
