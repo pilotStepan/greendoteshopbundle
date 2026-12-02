@@ -15,6 +15,7 @@ use Greendot\EshopBundle\Service\Price\PriceUtils;
 use Greendot\EshopBundle\Service\ListenerManager;
 use Greendot\EshopBundle\Service\SizeParameterValueSequencer;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FilteredParametersStateProvider implements ProviderInterface
 {
@@ -27,6 +28,7 @@ class FilteredParametersStateProvider implements ProviderInterface
         private CurrencyManager             $currencyManager,
         private SizeParameterValueSequencer $parameterValueSequencer,
         private PriceUtils                  $priceUtils,
+        private TranslatorInterface         $translator,
     ) {}
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): object|array|null
@@ -79,7 +81,7 @@ class FilteredParametersStateProvider implements ProviderInterface
         $rounding = $currency->getRounding() ?? 0;
         $priceVirtualParamGroup = [
             "id" => "price",
-            "name" => "Cena",
+            "name" => $this->translator->trans('Cena'),
             "unit" => $currency->getSymbol(),
             "type" => [ "id" => 0, "name" => "string"],
             "parameterGroupFilterType" => [ "id" => 1, "name" => "range"],
