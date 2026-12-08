@@ -187,7 +187,8 @@ service. It runs the tools directly, not through the Docker-based `composer test
   `SchemaProviderInterface` implementations per subject (`CatalogProductSchemaProvider`,
   `CatalogCategorySchemaProvider`, `ArticleSchemaProvider`, `FaqSchemaProvider`,
   `DefaultBreadcrumbSchemaProvider`, ...), rendered from Twig via `SchemaTwigExtension`. This is
-  SEO/JSON-LD markup, unrelated to the multi-tenant CMS data-format contract.
+  SEO/JSON-LD markup, unrelated to the multi-tenant CMS data-format contract. Text values go through
+  `SchemaText::plain()` (no HTML), upload images through `SchemaUrl::upload()` (absolute, forward slashes).
 - **GA4 data layer**: `src/DataLayer` — domain events (`ViewItemEvent`, `AddToWishlistEvent`,
   `CheckoutFunnelEvent`, `PurchaseEvent`, ...) are turned into GA4-shaped payloads by
   `src/DataLayer/Factory/*Factory` classes and consumed by `DataLayerEventListener`.

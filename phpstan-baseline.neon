@@ -3717,13 +3717,13 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$availability of method Spatie\\SchemaOrg\\Offer\:\:availability\(\) expects array\<Spatie\\SchemaOrg\\Contracts\\ItemAvailabilityContract\>\|Spatie\\SchemaOrg\\Contracts\\ItemAvailabilityContract, string given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: src/Schema/Builder/ProductSchemaBuilder.php
 
 		-
 			message: '#^Parameter \#1 \$itemCondition of method Spatie\\SchemaOrg\\Offer\:\:itemCondition\(\) expects array\<Spatie\\SchemaOrg\\Contracts\\OfferItemConditionContract\>\|Spatie\\SchemaOrg\\Contracts\\OfferItemConditionContract, string given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: src/Schema/Builder/ProductSchemaBuilder.php
 
 		-

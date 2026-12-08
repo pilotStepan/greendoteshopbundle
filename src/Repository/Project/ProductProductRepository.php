@@ -2,6 +2,7 @@
 
 namespace Greendot\EshopBundle\Repository\Project;
 
+use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Entity\Project\ProductProduct;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -20,6 +21,25 @@ class ProductProductRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ProductProduct::class);
+    }
+
+    /**
+     * Relations of a parent product whose child product can be loaded. The inner join lets Doctrine
+     * filters (e.g. ProductActiveFilter) drop relations to hidden products; otherwise touching the
+     * child proxy throws EntityNotFoundException.
+     *
+     * @return ProductProduct[]
+     */
+    public function findWithLoadableChildren(Product $parentProduct): array
+    {
+        return $this->createQueryBuilder('productProduct')
+            ->addSelect('child', 'type')
+            ->innerJoin('productProduct.childrenProduct', 'child')
+            ->leftJoin('productProduct.productProductType', 'type')
+            ->andWhere('productProduct.parentProduct = :parentProduct')
+            ->setParameter('parentProduct', $parentProduct)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
