@@ -34,6 +34,8 @@ class CategoryCategoryRepository extends ServiceEntityRepository
             ->andWhere("cc.isMainCategory = 1")
             ->andWhere("cc.category_sub = :id")
             ->setParameter("id", $subCategory)
+            ->orderBy('cc.id', 'ASC')
+            ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult()
             ;
