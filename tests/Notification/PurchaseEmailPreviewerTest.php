@@ -57,7 +57,7 @@ class PurchaseEmailPreviewerTest extends TestCase
         return new PurchaseEmailPreviewer(
             $workflow,
             $resolver,
-            new PurchaseNotificationRuntime(new PurchaseLocaleResolver('cs'), new LocaleSwitcher('cs', []), $em),
+            new PurchaseNotificationRuntime(new PurchaseLocaleResolver('cs'), new LocaleSwitcher('cs', []), $em, 'cs'),
             new BodyRenderer($twig),
         );
     }

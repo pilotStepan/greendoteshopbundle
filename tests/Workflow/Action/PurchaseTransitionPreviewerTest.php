@@ -55,7 +55,7 @@ class PurchaseTransitionPreviewerTest extends TestCase
             $workflow,
             $resolver,
             new IdentityTranslator(),
-            new PurchaseNotificationRuntime(new PurchaseLocaleResolver('cs'), new LocaleSwitcher('cs', []), $em),
+            new PurchaseNotificationRuntime(new PurchaseLocaleResolver('cs'), new LocaleSwitcher('cs', []), $em, 'cs'),
         );
     }
 

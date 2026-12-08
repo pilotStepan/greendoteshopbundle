@@ -20,6 +20,7 @@ use Greendot\EshopBundle\Notification\PurchaseNotificationHandlerInterface;
 use Greendot\EshopBundle\Notification\PurchaseTransitionNotification;
 use Greendot\EshopBundle\Notification\PurchaseTransitionNotificationHandler;
 use Greendot\EshopBundle\Notification\PurchaseNotificationRuntime;
+use Greendot\EshopBundle\Notification\DefaultLocaleNotificationInterface;
 
 /**
  * Regression coverage: the notification must actually be rendered under the purchase's
@@ -68,6 +69,35 @@ class PurchaseTransitionNotificationHandlerTest extends TestCase
 
         $this->assertSame('sk', $localeDuringHandling, 'notification must be rendered under the purchase locale');
         $this->assertSame('cs', $localeSwitcher->getLocale(), 'locale must be restored after the notification is handled');
+    }
+
+    public function testStaffNotificationIsRenderedInTheDefaultLocale(): void
+    {
+        $localeSwitcher = new LocaleSwitcher('en', []);
+
+        $localeDuringHandling = null;
+        $onHandle = function () use (&$localeDuringHandling, $localeSwitcher) {
+            $localeDuringHandling = $localeSwitcher->getLocale();
+        };
+        $staffHandler = new class(\Closure::fromCallable($onHandle)) implements PurchaseNotificationHandlerInterface, DefaultLocaleNotificationInterface {
+            public function __construct(private \Closure $onHandle) {}
+
+            public function handle(Purchase $purchase, string $transition): void
+            {
+                ($this->onHandle)();
+            }
+        };
+
+        $handler = $this->buildHandler($staffHandler, $localeSwitcher);
+
+        $purchase = new Purchase();
+        $purchase->setClient((new Client())->setLocale('pl'));
+        $this->setPurchaseId($purchase, 1);
+
+        $handler(new PurchaseTransitionNotification(purchaseId: 1, transition: 'checkout', alias: 'company_email'));
+
+        $this->assertSame('cs', $localeDuringHandling, 'staff notification must be rendered in the default locale, not the purchase one');
+        $this->assertSame('en', $localeSwitcher->getLocale(), 'locale must be restored after the notification is handled');
     }
 
     /**
@@ -148,7 +178,7 @@ class PurchaseTransitionNotificationHandlerTest extends TestCase
             $purchaseRepository,
             $locator,
             new NullLogger(),
-            new PurchaseNotificationRuntime(new PurchaseLocaleResolver('cs'), $localeSwitcher, $this->buildEntityManager()),
+            new PurchaseNotificationRuntime(new PurchaseLocaleResolver('cs'), $localeSwitcher, $this->buildEntityManager(), 'cs'),
         );
     }
 

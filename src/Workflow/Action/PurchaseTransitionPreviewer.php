@@ -81,7 +81,7 @@ final readonly class PurchaseTransitionPreviewer
 
         $notificationKey = $this->resolver->notificationKey($this->purchaseWorkflow, $transition);
         try {
-            $sms = $this->notificationRuntime->run($purchase, fn () => $handler->buildSms($purchase, $notificationKey));
+            $sms = $this->notificationRuntime->run($purchase, $handler, fn () => $handler->buildSms($purchase, $notificationKey));
         } catch (\Throwable $e) {
             // The SMS factories log their own failures; the dialog only needs to say the text is unavailable.
             return ['error' => 'Text SMS nelze sestavit: ' . $e->getMessage()];

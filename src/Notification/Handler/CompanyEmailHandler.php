@@ -13,12 +13,13 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Greendot\EshopBundle\Notification\PurchaseNotificationHandlerInterface;
 use Greendot\EshopBundle\Notification\DescribableNotificationInterface;
 use Greendot\EshopBundle\Notification\PreviewableEmailNotificationInterface;
+use Greendot\EshopBundle\Notification\DefaultLocaleNotificationInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Greendot\EshopBundle\Workflow\Action\ActionCategory;
 use Greendot\EshopBundle\Workflow\Action\ActionDescription;
 
 #[AsTaggedItem(index: 'purchase_notification.company_email')]
-final readonly class CompanyEmailHandler implements PurchaseNotificationHandlerInterface, DescribableNotificationInterface, PreviewableEmailNotificationInterface
+final readonly class CompanyEmailHandler implements PurchaseNotificationHandlerInterface, DescribableNotificationInterface, PreviewableEmailNotificationInterface, DefaultLocaleNotificationInterface
 {
     public function __construct(
         private ManageMails         $manageMails,
