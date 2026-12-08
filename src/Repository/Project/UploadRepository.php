@@ -10,7 +10,7 @@ use Greendot\EshopBundle\Enum\UploadGroupTypeEnum;
 use Greendot\EshopBundle\Repository\HintedRepositoryBase;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
-use Gedmo\Translatable\Query\TreeWalker\TranslationWalker;
+use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
 use Gedmo\Translatable\TranslatableListener;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -178,7 +178,7 @@ class UploadRepository extends HintedRepositoryBase
             ->getQuery();
 
         if ($locale !== null) {
-            $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, TranslationWalker::class);
+            $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, IndexedTranslationWalker::class);
             $query->setHint(TranslatableListener::HINT_TRANSLATABLE_LOCALE, $locale);
         }
 

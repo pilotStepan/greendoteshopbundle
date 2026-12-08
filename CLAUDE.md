@@ -114,8 +114,11 @@ service. It runs the tools directly, not through the Docker-based `composer test
   Foundry factories in `tests/App/Factory`).
 - Entities are translatable via Gedmo (`#[Gedmo\Translatable]`/`#[Gedmo\Versioned]`); string lookups by
   translated value go through `HintedRepositoryBase` (`src/Repository/HintedRepositoryBase.php`), whose
-  `find*Hinted()` methods set the Gedmo `TranslationWalker` query hint for the current locale — use these
+  `find*Hinted()` methods set the translation walker query hint for the current locale — use these
   instead of plain `findBy`/`findOneBy` when a criterion is a translatable field.
+- Translated queries use `Greendot\EshopBundle\Doctrine\IndexedTranslationWalker`, never Gedmo's
+  `TranslationWalker` directly: Gedmo joins `ext_translations.foreign_key` (VARCHAR) to the INT id
+  uncast, which disables the index and scans the table once per translated field.
 - Business enums live in `src/Enum` (e.g. `VatCalculationType`, `DiscountCalculationType`,
   `DiscountAmountType`, `TransportationAction`) and are validated directly in the bundle config tree.
 

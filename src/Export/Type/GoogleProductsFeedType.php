@@ -4,7 +4,7 @@ namespace Greendot\EshopBundle\Export\Type;
 
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
-use Gedmo\Translatable\Query\TreeWalker\TranslationWalker;
+use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
 use Gedmo\Translatable\TranslatableListener;
 use Greendot\EshopBundle\Export\Contract\ExportTypeInterface;
 use Greendot\EshopBundle\Export\Data\Factory\GoogleProductFeedFactory;
@@ -51,7 +51,7 @@ class GoogleProductsFeedType implements ExportTypeInterface
             ->getQuery();
 
         if ($this->locale) {
-            $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, TranslationWalker::class);
+            $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, IndexedTranslationWalker::class);
             $query->setHint(TranslatableListener::HINT_TRANSLATABLE_LOCALE, $this->locale);
         }
 

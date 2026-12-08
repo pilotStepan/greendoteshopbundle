@@ -13,6 +13,19 @@ services:
         autowire: true
         autoconfigure: true
 
+    # Translatable as tenants configure it through stof_doctrine_extensions (default_locale: cs, translation_fallback: true).
+    Gedmo\Translatable\TranslatableListener:
+        calls:
+            - [ setDefaultLocale, [ 'cs' ] ]
+            - [ setTranslatableLocale, [ 'cs' ] ]
+            - [ setTranslationFallback, [ true ] ]
+        tags:
+            - { name: doctrine.event_listener, event: postLoad }
+            - { name: doctrine.event_listener, event: postPersist }
+            - { name: doctrine.event_listener, event: preFlush }
+            - { name: doctrine.event_listener, event: onFlush }
+            - { name: doctrine.event_listener, event: loadClassMetadata }
+
     Greendot\EshopBundle\AdClick\:
         resource: '../../../../src/AdClick/*'
 
