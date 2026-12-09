@@ -121,6 +121,10 @@ class Client implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['client:read', 'client:write'])]
     private ?string $locale = null;
 
+    #[ORM\Column(nullable: true)]
+    #[Groups(['client:read', 'client:write'])]
+    private ?array $additionalInformation = null;
+
     public function __construct()
     {
         $this->comments = new ArrayCollection();
@@ -440,6 +444,18 @@ class Client implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLocale(?string $locale): static
     {
         $this->locale = $locale;
+
+        return $this;
+    }
+
+    public function getAdditionalInformation(): ?array
+    {
+        return $this->additionalInformation;
+    }
+
+    public function setAdditionalInformation(?array $additionalInformation): static
+    {
+        $this->additionalInformation = $additionalInformation;
 
         return $this;
     }
