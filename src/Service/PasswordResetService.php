@@ -30,7 +30,7 @@ readonly class PasswordResetService
     public function requestPasswordReset(string $emailFormData): ResetPasswordToken
     {
         if (!$user = $this->clientRepository->findNonAnonymousByEmail($emailFormData)) {
-            throw new RuntimeException('Registrovaný uživatel s tímto e-mailem nebyl nalezen');
+            throw new RuntimeException($this->translator->trans('Registrovaný uživatel s tímto e-mailem nebyl nalezen'));
         }
 
         try {
@@ -47,9 +47,12 @@ readonly class PasswordResetService
             $now = new \DateTimeImmutable('now');
             $remainingSeconds = $availableAt->getTimestamp() - $now->getTimestamp();
             $remainingMinutes = max(1, ceil($remainingSeconds / 60));
-            throw new RuntimeException(sprintf('Příliš mnoho pokusů o reset hesla. Zkuste to znovu za %d minut', $remainingMinutes));
+            throw new RuntimeException($this->translator->trans(
+                'Příliš mnoho pokusů o reset hesla. Zkuste to znovu za {minutes} minut',
+                ['{minutes}' => (int) $remainingMinutes],
+            ));
         } catch (ResetPasswordExceptionInterface $e) {
-            throw new RuntimeException('Nepodařilo se resetovat heslo, zkuste to prosím znovu později');
+            throw new RuntimeException($this->translator->trans('Nepodařilo se resetovat heslo, zkuste to prosím znovu později'));
         }
 
         return $resetToken;

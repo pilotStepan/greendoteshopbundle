@@ -9,6 +9,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Greendot\EshopBundle\Service\Vies\ManageVies;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/api/vies', name: 'api_vies_')]
 class ViesController extends AbstractController
@@ -19,7 +20,7 @@ class ViesController extends AbstractController
 
     #[CustomApiEndpoint]
     #[Route('/vat/{vat}', name: 'vat', methods: ['GET'])]
-    public function getVatInfo(Request $request): JsonResponse
+    public function getVatInfo(Request $request, TranslatorInterface $translator): JsonResponse
     {
         $rawVat = $request->attributes->get('vat', '');
         if (empty($rawVat)) {
@@ -29,7 +30,7 @@ class ViesController extends AbstractController
             $result = $this->manageVies->getVatInfo($rawVat);
             return new JsonResponse($result);
         } catch (Exception $e) {
-            return new JsonResponse(['statusText' => 'Chyba při ověřování DIČ'], 500);
+            return new JsonResponse(['statusText' => $translator->trans('Chyba při ověřování DIČ')], 500);
         }
     }
 }

@@ -6,9 +6,9 @@
 }) }}
     {{ form_widget(form) }}
     <div class="gd-form__errors" data-form-errors></div>
-    <div class="gd-form__loading" data-form-loading hidden>Odesílání...</div>
+    <div class="gd-form__loading" data-form-loading hidden>{% trans %}Odesílání...{% endtrans %}</div>
 {{ form_end(form) }}
-<div class="gd-form__success" data-form-success hidden>Odesláno</div>
+<div class="gd-form__success" data-form-success hidden>{% trans %}Odesláno{% endtrans %}</div>
 
 <script{% if form.vars.script_nonce_csp is defined and form.vars.script_nonce_csp %} nonce="{{ form.vars.script_nonce_csp }}"{% endif %}>
 (function () {
@@ -83,11 +83,11 @@
                         return;
                     }
 
-                    renderErrors((result.json && result.json.errors) || ['Odeslání se nezdařilo. Prosím zkuste to znovu.']);
+                    renderErrors((result.json && result.json.errors) || [{{ 'Odeslání se nezdařilo. Prosím zkuste to znovu.'|trans|json_encode|raw }}]);
                 })
                 .catch(function () {
                     setBusy(false);
-                    renderErrors(['Odeslání se nezdařilo. Prosím zkuste to znovu.']);
+                    renderErrors([{{ 'Odeslání se nezdařilo. Prosím zkuste to znovu.'|trans|json_encode|raw }}]);
                 });
         });
     });

@@ -19,16 +19,17 @@ use Greendot\EshopBundle\Schema\UnsupportedSchemaSubjectException;
 class EshopProductGroupSchemaProvider implements SchemaProviderInterface
 {
     /**
-     * $priceFactory is unused (prices come from ProductSchemaBuilder::variantPrice()), but tenants
-     * call this constructor positionally from their subclasses, so the signature stays.
+     * Prices come from ProductSchemaBuilder::variantPrice(), so tenant overrides of it reach the AggregateOffer.
+     * $priceFactory stays in the signature because tenants call this constructor positionally from their
+     * subclasses; it is protected for subclasses that need prices of their own.
      */
     public function __construct(
-        private readonly UrlGeneratorInterface      $urlGenerator,
-        private readonly ProductRepository          $productRepository,
-        private readonly ReviewRepository           $reviewRepository,
-        private readonly ProductSchemaBuilder       $builder,
-        ProductVariantPriceFactory                  $priceFactory,
-        private readonly CurrencyManager            $currencyManager,
+        private readonly UrlGeneratorInterface        $urlGenerator,
+        private readonly ProductRepository            $productRepository,
+        private readonly ReviewRepository             $reviewRepository,
+        private readonly ProductSchemaBuilder         $builder,
+        protected readonly ProductVariantPriceFactory $priceFactory,
+        private readonly CurrencyManager              $currencyManager,
     ) {}
 
     public function supports(mixed $object): bool

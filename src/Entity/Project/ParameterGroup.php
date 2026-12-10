@@ -51,6 +51,7 @@ class ParameterGroup implements Translatable
     private $name;
 
     /** @var string|null unit displayed with the parameter value */
+    #[Gedmo\Translatable]
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     #[Groups(['parameter_filtered:read', 'parameter:read', 'parameter_group:read', 'searchable', 'product_variant:read', 'product_item:read', 'product_list:read', 'product_product:read', 'comment:read', 'category_parameter_group:read','purchase:read'])]
     private $unit;

@@ -43,6 +43,7 @@ use Greendot\EshopBundle\Controller\TurnOffIsActiveFilterController;
 use Greendot\EshopBundle\Repository\Project\ProductVariantRepository;
 use Greendot\EshopBundle\EventSubscriber\AnonymousClientLogoutListener;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ClientSectionController extends AbstractController implements TurnOffIsActiveFilterController
 {
@@ -66,10 +67,6 @@ class ClientSectionController extends AbstractController implements TurnOffIsAct
 
         try {
             $pdfFilePath = $invoiceMaker->createInvoiceOrProforma($purchase);
-
-            if (!$pdfFilePath) {
-                throw new \RuntimeException('Invoice generation failed');
-            }
 
             if (!file_exists($pdfFilePath)) {
                 throw new FileNotFoundException($pdfFilePath);
@@ -431,10 +428,10 @@ class ClientSectionController extends AbstractController implements TurnOffIsAct
 
     #[CustomApiEndpoint]
     #[Route('/api/ares-{ico}', name: 'ares_api')]
-    public function aresTest($ico): JsonResponse
+    public function aresTest($ico, TranslatorInterface $translator): JsonResponse
     {
         if (!$ico || strlen($ico) != 8 || !preg_match('/^\d+$/', $ico)) {
-            return new JsonResponse(['statusText' => 'Špatný formát IČO']);
+            return new JsonResponse(['statusText' => $translator->trans('Špatný formát IČO')]);
         }
 
         $aresEndpoint = self::ARES_ENDPOINT . $ico;
@@ -442,13 +439,13 @@ class ClientSectionController extends AbstractController implements TurnOffIsAct
         $data = file_get_contents($aresEndpoint);
 
         if ($data === false) {
-            return new JsonResponse(['statusText' => 'Požadovaná data nenalezena']);
+            return new JsonResponse(['statusText' => $translator->trans('Požadovaná data nenalezena')]);
         }
 
         $data = json_decode($data, true);
 
         if (!$data or !isset($data['sidlo']) or !isset($data["obchodniJmeno"])) {
-            return new JsonResponse(['statusText' => 'Nebylo možné načíst data']);
+            return new JsonResponse(['statusText' => $translator->trans('Nebylo možné načíst data')]);
         }
 
         $street = $data["sidlo"]["nazevUlice"] . " " . $data["sidlo"]["cisloDomovni"];

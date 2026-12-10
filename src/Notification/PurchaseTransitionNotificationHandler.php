@@ -50,6 +50,7 @@ final readonly class PurchaseTransitionNotificationHandler
 
         $this->runtime->run(
             $purchase,
+            $purchaseNotificationHandler,
             fn () => $purchaseNotificationHandler->handle($purchase, $msg->transition),
         );
     }

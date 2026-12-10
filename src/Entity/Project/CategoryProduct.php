@@ -9,11 +9,6 @@ use Symfony\Component\Serializer\Annotation\Groups;
 
 
 #[ORM\Entity(repositoryClass: CategoryProductRepository::class)]
-#[ORM\UniqueConstraint(
-    name: 'unique_main_category_per_product',
-    columns: ['product_id'],
-    options: ['where' => 'is_main_category = true']
-)]
 class CategoryProduct
 {
     #[ORM\Id]

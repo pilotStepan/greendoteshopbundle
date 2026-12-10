@@ -16,6 +16,7 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Greendot\EshopBundle\Message\Watchdog\VariantAvailable\VariantAvailableEmail;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsMessageHandler]
 #[WithMonologChannel('watchdog.available')]
@@ -25,6 +26,7 @@ final readonly class VariantAvailableEmailHandler
         private EntityManagerInterface $em,
         private ManageMails            $manageMails,
         private LoggerInterface        $logger,
+        private TranslatorInterface    $translator,
     ) {}
 
     /**
@@ -58,7 +60,7 @@ final readonly class VariantAvailableEmailHandler
                     'product_name' => $variant->getProduct()->getName(),
                     'product_slug' => $variant->getProduct()->getSlug(),
                 ]])
-                ->subject('Produkt je opět dostupný')
+                ->subject($this->translator->trans('Produkt je opět dostupný'))
             ;
 
             $this->manageMails->sendTemplate($email);

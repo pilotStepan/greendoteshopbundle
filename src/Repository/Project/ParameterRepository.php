@@ -138,11 +138,13 @@ class ParameterRepository extends HintedRepositoryBase
                 'parameterGroup.unit AS unit',
             );
 
-        $results = $this->findProductParameterGroupsParametersQB($productVariant, $queryBuilder)
-            ->addOrderBy('parameter.sequence', 'ASC')
-            ->addOrderBy('parameterGroup.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+        // Scalar results bypass the Gedmo listener, so the walker translates group names and values in SQL.
+        $results = $this->hintQuery(
+            $this->findProductParameterGroupsParametersQB($productVariant, $queryBuilder)
+                ->addOrderBy('parameter.sequence', 'ASC')
+                ->addOrderBy('parameterGroup.id', 'ASC')
+                ->getQuery()
+        )->getResult();
 
         $groups = [];
         foreach ($results as $result) {

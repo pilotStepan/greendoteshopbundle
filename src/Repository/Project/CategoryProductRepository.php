@@ -97,6 +97,8 @@ class CategoryProductRepository extends ServiceEntityRepository
             ->andWhere("cc.isMainCategory = 1")
             ->andWhere("cc.product = :id")
             ->setParameter("id", $product)
+            ->orderBy('cc.id', 'ASC')
+            ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult()
             ;

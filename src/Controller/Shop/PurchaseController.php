@@ -42,6 +42,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Greendot\EshopBundle\Workflow\PurchaseWorkflowContract as PWC;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PurchaseController extends AbstractController
 {
@@ -436,28 +437,28 @@ class PurchaseController extends AbstractController
 
     #[CustomApiEndpoint]
     #[Route('/api/wishlist/send-email', name: 'api_wishlist_send_email', methods: ['POST'])]
-    public function sendWishlistEmail(Request $request, WishlistService $wishlistService, ManageMails $manageMails, LoggerInterface $logger): Response
+    public function sendWishlistEmail(Request $request, WishlistService $wishlistService, ManageMails $manageMails, LoggerInterface $logger, TranslatorInterface $translator): Response
     {
         $data = json_decode($request->getContent(), true);
         $email = $data['email'] ?? null;
         $token = $data['token'] ?? null;
 
         if (!$email || !$token) {
-            return new JsonResponse(['error' => 'E-mail a token jsou povinné'], 400);
+            return new JsonResponse(['error' => $translator->trans('E-mail a token jsou povinné')], 400);
         }
 
         try {
             $wishlist = $wishlistService->getFromUrlToken($token);
             $manageMails->sendWishlistEmail($email, $wishlist);
-            return new JsonResponse(['message' => 'Seznam přání byl úspěšně odeslán'], 200);
+            return new JsonResponse(['message' => $translator->trans('Seznam přání byl úspěšně odeslán')], 200);
         } catch (\UnexpectedValueException|\OutOfBoundsException $e) {
-            return new JsonResponse(['error' => 'Seznam přání nebyl nalezen'], 400);
+            return new JsonResponse(['error' => $translator->trans('Seznam přání nebyl nalezen')], 400);
         } catch (\Throwable $e) {
             $logger->error('Error sending wishlist email', [
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            return new JsonResponse(['error' => 'E-mail se nepodařilo odeslat. Prosím zkuste to znovu.'], 500);
+            return new JsonResponse(['error' => $translator->trans('E-mail se nepodařilo odeslat. Prosím zkuste to znovu.')], 500);
         }
     }
 }

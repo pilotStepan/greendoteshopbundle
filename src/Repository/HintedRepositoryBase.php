@@ -4,6 +4,7 @@ namespace Greendot\EshopBundle\Repository;
 
 use Gedmo\Translatable\Entity\Translation as GedmoTranslation;
 use Gedmo\Translatable\TranslatableListener;
+use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
@@ -155,10 +156,7 @@ abstract class HintedRepositoryBase extends ServiceEntityRepository
 
     final public function hintQuery(Query $query): Query
     {
-        $query->setHint(
-            Query::HINT_CUSTOM_OUTPUT_WALKER,
-            'Gedmo\\Translatable\\Query\\TreeWalker\\TranslationWalker'
-        );
+        $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, IndexedTranslationWalker::class);
         $query->setHint(TranslatableListener::HINT_TRANSLATABLE_LOCALE, $this->localeSwitcher->getLocale());
 
         return $query;

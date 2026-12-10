@@ -9,10 +9,12 @@ use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Service\PurchaseLocaleResolver;
 use Greendot\EshopBundle\Doctrine\DoctrineFiltersConfigNames;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The environment purchase notifications are rendered in: the purchase's locale, with the product/variant
- * active filters off (an order may contain products hidden since). Shared by sending and previewing.
+ * The environment purchase notifications are rendered in: the purchase's locale (the app's default locale for a
+ * DefaultLocaleNotificationInterface handler), with the product/variant active filters off (an order may contain
+ * products hidden since). Shared by sending and previewing.
  */
 final readonly class PurchaseNotificationRuntime
 {
@@ -20,18 +22,23 @@ final readonly class PurchaseNotificationRuntime
         private PurchaseLocaleResolver $purchaseLocaleResolver,
         private LocaleSwitcher         $localeSwitcher,
         private EntityManagerInterface $entityManager,
+        #[Autowire('%kernel.default_locale%')]
+        private string                 $defaultLocale,
     ) {}
 
     /**
      * @template T
      *
+     * @param object        $handler  the notification handler the callback runs; decides the locale
      * @param callable(): T $callback
      *
      * @return T
      */
-    public function run(Purchase $purchase, callable $callback): mixed
+    public function run(Purchase $purchase, object $handler, callable $callback): mixed
     {
-        $locale = $this->purchaseLocaleResolver->resolve($purchase);
+        $locale = $handler instanceof DefaultLocaleNotificationInterface
+            ? $this->defaultLocale
+            : $this->purchaseLocaleResolver->resolve($purchase);
         $disabledFilters = $this->disableActiveFilters();
 
         try {

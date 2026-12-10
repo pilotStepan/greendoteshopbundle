@@ -51,7 +51,7 @@ final readonly class PurchaseEmailPreviewer
 
         $notificationKey = $this->resolver->notificationKey($this->purchaseWorkflow, $transition);
 
-        return $this->runtime->run($purchase, function () use ($handler, $purchase, $notificationKey, $alias): EmailPreview {
+        return $this->runtime->run($purchase, $handler, function () use ($handler, $purchase, $notificationKey, $alias): EmailPreview {
             $email = $handler->buildEmail($purchase, $notificationKey);
             if ($email === null) {
                 throw new InvalidArgumentException(sprintf('Notification "%s" sends nothing for this purchase.', $alias));

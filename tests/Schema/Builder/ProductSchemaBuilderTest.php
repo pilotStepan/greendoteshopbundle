@@ -4,6 +4,7 @@ namespace Greendot\EshopBundle\Tests\Schema\Builder;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
+use Spatie\SchemaOrg\BaseType;
 use PHPUnit\Framework\MockObject\MockObject;
 use Greendot\EshopBundle\Schema\Builder\ProductSchemaBuilder;
 use Greendot\EshopBundle\Service\CurrencyManager;
@@ -159,6 +160,20 @@ class ProductSchemaBuilderTest extends TestCase
         $this->assertSame('https://example.com/uploads/product.jpg', $schema['image']);
     }
 
+    public function testWindowsStyleUploadPathBecomesAValidUrl(): void
+    {
+        $product = $this->createProductMock();
+        $productUpload = $this->createMock(\Greendot\EshopBundle\Entity\Project\Upload::class);
+        $productUpload->method('getPath')->willReturn('\\uploads\\images\\729.jpg');
+        $product->method('getUpload')->willReturn($productUpload);
+
+        $variant = $this->createVariantMock($product, purchasable: true);
+        $variant->method('getUpload')->willReturn(null);
+
+        $this->assertSame('https://example.com/uploads/images/729.jpg', $this->builder->productImageUrl($product));
+        $this->assertSame('https://example.com/uploads/images/729.jpg', $this->builder->buildVariantReference($variant)->toArray()['image']);
+    }
+
     public function testBuildVariantReferenceAppliesColorParameterAsDistinguishingProperty(): void
     {
         $product = $this->createProductMock();
@@ -272,7 +287,9 @@ class ProductSchemaBuilderTest extends TestCase
         $product->method('getProductVariants')->willReturn(new ArrayCollection([$priced, $unpriced]));
         $this->reviewRepository->method('getReviewCountForProduct')->willReturn(0);
 
-        $schema = $this->builder->buildForListing($product)->toArray();
+        $listing = $this->builder->buildForListing($product);
+        $this->assertInstanceOf(BaseType::class, $listing);
+        $schema = $listing->toArray();
 
         $this->assertSame(1, $schema['offers']['offerCount']);
         $this->assertArrayHasKey('offers', $schema['hasVariant'][0]);
@@ -344,7 +361,7 @@ class ProductSchemaBuilderTest extends TestCase
             $this->currencyManager,
             $this->priceFactory,
         ) extends ProductSchemaBuilder {
-            public function variantPrice(ProductVariantEntity $variant): ?float
+            public function variantPrice(ProductVariantEntity $variant): float
             {
                 return 55.5;
             }
@@ -354,7 +371,7 @@ class ProductSchemaBuilderTest extends TestCase
                 return 'https://schema.org/BackOrder';
             }
 
-            protected function variantName(ProductVariantEntity $variant): ?string
+            protected function variantName(ProductVariantEntity $variant): string
             {
                 return 'Custom name';
             }
@@ -371,7 +388,9 @@ class ProductSchemaBuilderTest extends TestCase
         $this->assertSame('https://schema.org/BackOrder', $single['offers']['availability']);
         $this->assertSame('Custom name', $single['name']);
 
-        $group = $builder->buildForListing($product)->toArray();
+        $listing = $builder->buildForListing($product);
+        $this->assertInstanceOf(BaseType::class, $listing);
+        $group = $listing->toArray();
         $this->assertSame(55.5, $group['offers']['lowPrice']);
         $this->assertSame('Custom name', $group['hasVariant'][0]['name']);
         $this->assertSame('https://schema.org/BackOrder', $group['hasVariant'][1]['offers']['availability']);

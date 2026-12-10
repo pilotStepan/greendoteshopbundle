@@ -7,10 +7,12 @@ use Greendot\EshopBundle\Repository\Project\UploadGroupRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Mapping\Annotation as Gedmo;
+use Gedmo\Translatable\Translatable;
 use Symfony\Component\Serializer\Attribute\Groups as Groups;
 
 #[ORM\Entity(repositoryClass: UploadGroupRepository::class)]
-class UploadGroup
+class UploadGroup implements Translatable
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -30,6 +32,17 @@ class UploadGroup
     #[Groups(['upload:read', 'upload_product_with_variants:read'])]
     #[ORM\Column(type: "integer", enumType: UploadGroupTypeEnum::class)]
     private UploadGroupTypeEnum $type;
+
+    /**
+     * Section name (attachment sections); null for an unnamed group.
+     */
+    #[Gedmo\Translatable]
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(['upload:read', 'upload_product_with_variants:read', 'category_default', 'category:read', 'category:write'])]
+    private ?string $name = null;
+
+    #[Gedmo\Locale]
+    private ?string $locale = null;
 
     #[ORM\OneToMany(mappedBy: 'UploadGroup', targetEntity: CategoryUploadGroup::class)]
     private Collection $categoryUploadGroups;
@@ -108,6 +121,25 @@ class UploadGroup
     public function setType(UploadGroupTypeEnum $type): self
     {
         $this->type = $type;
+
+        return $this;
+    }
+
+    public function getName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function setName(?string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
+    public function setTranslatableLocale(string $locale): static
+    {
+        $this->locale = $locale;
 
         return $this;
     }

@@ -21,6 +21,7 @@ use Greendot\EshopBundle\Service\Price\PurchasePriceFactory;
 use Greendot\EshopBundle\Service\Price\ProductVariantPriceFactory;
 use Greendot\EshopBundle\Service\QRcodeGenerator;
 use Greendot\EshopBundle\Url\PurchaseUrlGenerator;
+use Symfony\Component\Translation\IdentityTranslator;
 
 /**
  * primaryCurrency and every *Czk/*Eur field always mean the shop's configured default +
@@ -155,6 +156,7 @@ class OrderDataFactoryTest extends TestCase
             $this->createMock(QRcodeGenerator::class),
             new StubPurchaseUrlGenerator(),
             $this->createMock(LoggerInterface::class),
+            new IdentityTranslator(),
             'EUR',
         );
     }

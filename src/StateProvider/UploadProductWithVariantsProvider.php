@@ -15,11 +15,14 @@ readonly class UploadProductWithVariantsProvider implements ProviderInterface
 {
     public function __construct(
         private UploadRepository            $uploadRepository,
+        private RequestStack                $requestStack,
     ) {}
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): array|null|object
-    {        
-        $uploads = $this->uploadRepository->getProductWithVariantsUploads($uriVariables['id']);        
-        return $uploads;
+    {
+        // The operation is stateless, so the Gedmo listener keeps the default locale: translate in the query.
+        $locale = $this->requestStack->getCurrentRequest()?->getLocale();
+
+        return $this->uploadRepository->getProductWithVariantsUploads((int) $uriVariables['id'], $locale);
     }
 }

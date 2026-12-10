@@ -5,6 +5,7 @@ namespace Greendot\EshopBundle\Schema\Provider;
 use Spatie\SchemaOrg\Schema;
 use Spatie\SchemaOrg\Article;
 use Greendot\EshopBundle\Enum\CategoryTypeEnum;
+use Greendot\EshopBundle\Schema\SchemaUrl;
 use Greendot\EshopBundle\Schema\SchemaText;
 use Greendot\EshopBundle\Schema\SchemaProviderInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -53,9 +54,9 @@ class ArticleSchemaProvider implements SchemaProviderInterface
             ->articleBody(SchemaText::plain($object->getHtml()))
         ;
 
-        $upload = $object->getUpload();
-        if ($upload?->getPath()) {
-            $article->image($this->absoluteUrl . $upload->getPath());
+        $image = SchemaUrl::upload($this->absoluteUrl, $object->getUpload()?->getPath());
+        if ($image !== null) {
+            $article->image($image);
         }
 
         $datePublished = $object->getPublishedAt() ?? $object->getCreatedAt();

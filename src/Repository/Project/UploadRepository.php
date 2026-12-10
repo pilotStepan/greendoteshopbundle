@@ -8,7 +8,10 @@ use Greendot\EshopBundle\Entity\Project\ProductVariant;
 use Greendot\EshopBundle\Entity\Project\Upload;
 use Greendot\EshopBundle\Enum\UploadGroupTypeEnum;
 use Greendot\EshopBundle\Repository\HintedRepositoryBase;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
+use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
+use Gedmo\Translatable\TranslatableListener;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Greendot\EshopBundle\Entity\Project\UploadGroup;
@@ -156,9 +159,13 @@ class UploadRepository extends HintedRepositoryBase
         return $qb;
     }
 
-     public function getProductWithVariantsUploads(int $productId) : array
+    /**
+     * @param string|null $locale translate name/title/path into this locale (in SQL, so it also works on stateless
+     *                            requests, where the Gedmo listener is not synced to the request locale)
+     */
+    public function getProductWithVariantsUploads(int $productId, ?string $locale = null) : array
     {
-        return $this->createQueryBuilder('u')
+        $query = $this->createQueryBuilder('u')
             ->addSelect('ug', 'pvug', 'pv')
             ->innerJoin('u.uploadGroup', 'ug')
             ->leftJoin('ug.productUploadGroups', 'pug')
@@ -168,8 +175,14 @@ class UploadRepository extends HintedRepositoryBase
             ->leftJoin('pv.product', 'pvp')
             ->andWhere('(p.id = :productId OR pvp.id = :productId)')
             ->setParameter('productId', $productId)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        if ($locale !== null) {
+            $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, IndexedTranslationWalker::class);
+            $query->setHint(TranslatableListener::HINT_TRANSLATABLE_LOCALE, $locale);
+        }
+
+        return $query->getResult();
     }
 
     /**

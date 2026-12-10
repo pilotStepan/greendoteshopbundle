@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
+use Symfony\Component\Translation\IdentityTranslator;
 
 class VariantAvailableEmailHandlerTest extends TestCase
 {
@@ -33,6 +34,7 @@ class VariantAvailableEmailHandlerTest extends TestCase
             $this->em,
             $this->manageMails,
             $this->logger,
+            new IdentityTranslator(),
         );
     }
 

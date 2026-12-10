@@ -8,6 +8,7 @@ use Spatie\SchemaOrg\Schema;
 use Spatie\SchemaOrg\BaseType;
 use Spatie\SchemaOrg\Product as ProductSchema;
 use Spatie\SchemaOrg\Contracts\ThingContract;
+use Greendot\EshopBundle\Schema\SchemaUrl;
 use Greendot\EshopBundle\Schema\SchemaText;
 use Greendot\EshopBundle\Service\CurrencyManager;
 use Greendot\EshopBundle\Enum\VatCalculationType;
@@ -162,7 +163,7 @@ class ProductSchemaBuilder
             }
         }
 
-        return $path ? $this->absoluteUrl . $path : null;
+        return SchemaUrl::upload($this->absoluteUrl, $path);
     }
 
     /**
@@ -234,7 +235,7 @@ class ProductSchemaBuilder
     {
         $path = $variant->getUpload()?->getPath() ?? $variant->getProduct()?->getUpload()?->getPath();
 
-        return $path ? $this->absoluteUrl . $path : null;
+        return SchemaUrl::upload($this->absoluteUrl, $path);
     }
 
     protected function availabilityUrl(ProductVariantEntity $variant): string

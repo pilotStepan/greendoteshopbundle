@@ -83,6 +83,10 @@ class Producer implements Translatable, PageableInterface
     #[Gedmo\Translatable]
     private string $slug;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(['producer_info:read'])]
+    private ?string $link = null;
+
     #[ORM\OneToMany(mappedBy: 'producer', targetEntity: ProducerUploadGroup::class)]
     private Collection $producerUploadGroups;
 
@@ -227,6 +231,18 @@ class Producer implements Translatable, PageableInterface
     public function setSlug(string $slug): self
     {
         $this->slug = $slug;
+
+        return $this;
+    }
+
+    public function getLink(): ?string
+    {
+        return $this->link;
+    }
+
+    public function setLink(?string $link): self
+    {
+        $this->link = $link;
 
         return $this;
     }

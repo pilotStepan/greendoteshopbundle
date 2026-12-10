@@ -17,6 +17,7 @@ use Greendot\EshopBundle\Service\Price\ProductVariantPrice;
 use Greendot\EshopBundle\Service\Price\ProductVariantPriceFactory;
 use Greendot\EshopBundle\Utils\PriceHelper;
 use Twig\Attribute\AsTwigFunction;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PriceExtension
 {
@@ -25,6 +26,7 @@ class PriceExtension
         private readonly CurrencyManager            $currencyManager,
         private readonly PriceRepository            $priceRepository,
         private readonly CurrencyRepository         $currencyRepository,
+        private readonly TranslatorInterface        $translator,
     ) {}
 
     #[AsTwigFunction('format_money')]
@@ -35,7 +37,7 @@ class PriceExtension
             throw new \RuntimeException(sprintf('No Currency found for ISO code "%s".', $money->getIso()));
         }
 
-        return PriceHelper::formatPrice($money->getValue(), $currency, $showFree, trimWholeDecimals: $trimWholeDecimals);
+        return PriceHelper::formatPrice($money->getValue(), $currency, $showFree, $this->translator->trans('Zdarma'), $trimWholeDecimals);
     }
 
     #[AsTwigFunction('money_zero')]
