@@ -38,6 +38,7 @@ class AdditionalPurchaseCost implements Translatable
     public function __construct()
     {
         $this->handlingPrices = new ArrayCollection();
+        $this->purchases = new ArrayCollection();
     }
 
     public function setTranslatableLocale($locale): void

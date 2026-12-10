@@ -39,8 +39,8 @@ class ConsentRepository extends ServiceEntityRepository
     {
         $ids = $this->createQueryBuilder('consent')
             ->select('consent.id')
-            ->andWhere('consent.purchase = :purchase')
-            ->setParameter('purchase', $purchase->getId())
+            ->andWhere(':purchase MEMBER OF consent.purchases')
+            ->setParameter('purchase', $purchase)
             ->getQuery()->getArrayResult();
 
         return array_column($ids, 'id');
