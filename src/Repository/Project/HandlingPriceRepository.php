@@ -34,6 +34,7 @@ class HandlingPriceRepository extends ServiceEntityRepository
             AdditionalPurchaseCost::class => 'additionalPurchaseCost',
             Transportation::class => 'transportation',
             PaymentType::class => 'paymentType',
+            default => throw new \LogicException(sprintf('No handling prices for %s.', get_class($entity))),
         };
 
         // Start building the query

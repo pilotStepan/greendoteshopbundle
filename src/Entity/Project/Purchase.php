@@ -349,6 +349,7 @@ class Purchase
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $adId = null;
 
+    /** @var Collection<int, AdditionalPurchaseCost> */
     #[ORM\ManyToMany(targetEntity: AdditionalPurchaseCost::class, inversedBy: 'purchases')]
     private Collection $additionalPurchaseCosts;
 

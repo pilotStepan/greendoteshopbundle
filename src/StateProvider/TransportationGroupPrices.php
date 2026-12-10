@@ -30,7 +30,9 @@ class TransportationGroupPrices implements ProviderInterface
     {
         if ($operation instanceof Get){
             $item = $this->itemProvider->provide($operation, $uriVariables, $context);
-            $this->calculateForItem($item);
+            if ($item instanceof TransportationGroup) {
+                $this->calculateForItem($item);
+            }
             return $item;
         }
         elseif ($operation instanceof GetCollection){
@@ -43,7 +45,7 @@ class TransportationGroupPrices implements ProviderInterface
         throw new \Exception('Unsuported operation');
     }
 
-    private function calculateForItem(TransportationGroup $transportationGroup)
+    private function calculateForItem(TransportationGroup $transportationGroup): void
     {
         foreach ($transportationGroup->getTransportations() as $transportation){
             $this->calculatedPricesService->makeCalculatedPricesService(

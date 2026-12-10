@@ -194,6 +194,10 @@ class CalculatedPricesService
         PaymentType|Transportation  $service,
         Purchase|PurchasePrice|null $purchase = null): PaymentType|Transportation
     {
+        if ($purchase instanceof Purchase) {
+            $purchase = $this->purchasePriceFactory->create($purchase, $this->currencyManager->get());
+        }
+
         return $service->setCalculatedPrices(
             (array)$this->createServiceCalculatedPricesMatrix($service, $purchase)
         );
@@ -472,12 +476,10 @@ class CalculatedPricesService
             return $serviceCalculatedPrices;
         }
 
-        if ($purchase instanceof Purchase) {
-            $purchase = $this->purchasePriceFactory->create($purchase, $this->currencyManager->get());
-        }
         $fn = match ($this->entityManager->getMetadataFactory()->getMetadataFor(get_class($service))->getName()) {
             Transportation::class => 'getTransportationPrice',
             PaymentType::class => 'getPaymentPrice',
+            default => throw new \LogicException(sprintf('No service price for %s.', get_class($service))),
         };
         $purchase->setVatCalculationType(VatCalculationType::WithoutVAT);
         $serviceCalculatedPrices->priceNoVat = $purchase->$fn();

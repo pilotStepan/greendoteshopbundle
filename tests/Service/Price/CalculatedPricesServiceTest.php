@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Greendot\EshopBundle\Tests\Service\Price;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Mapping\ClassMetadataFactory;
 use Greendot\EshopBundle\Dto\ProductVariantPriceContext;
 use Greendot\EshopBundle\Entity\Project\Price;
 use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Entity\Project\ProductVariant;
+use Greendot\EshopBundle\Entity\Project\Transportation;
 use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Entity\Project\PurchaseProductVariant;
 use Greendot\EshopBundle\Enum\DiscountCalculationType as DiscCalc;
@@ -34,6 +37,7 @@ class CalculatedPricesServiceTest extends TestCase
     private MockObject $purchasePriceFactory;
     private MockObject $currencyManager;
     private MockObject $priceRepository;
+    private MockObject&EntityManagerInterface $entityManager;
     private CalculatedPricesService $service;
 
     protected function setUp(): void
@@ -42,6 +46,7 @@ class CalculatedPricesServiceTest extends TestCase
         $this->purchasePriceFactory = $this->createMock(PurchasePriceFactory::class);
         $this->currencyManager = $this->createMock(CurrencyManager::class);
         $this->priceRepository = $this->createMock(PriceRepository::class);
+        $this->entityManager = $this->createMock(EntityManagerInterface::class);
 
         $this->currencyManager->method('get')->willReturn(FactoryUtil::czk());
 
@@ -54,7 +59,7 @@ class CalculatedPricesServiceTest extends TestCase
                 $this->createMock(HandlingPriceRepository::class),
                 $this->createMock(PriceUtils::class),
             ),
-            $this->createMock(EntityManagerInterface::class),
+            $this->entityManager,
         );
     }
 
@@ -155,6 +160,37 @@ class CalculatedPricesServiceTest extends TestCase
             VatCalc::WithVAT->value    . '|' . DiscCalc::WithoutDiscount->value => [true => 231.0, false => 131.0],
             VatCalc::WithoutVAT->value . '|' . DiscCalc::WithoutDiscount->value => [true => 210.0, false => 110.0],
         ];
+    }
+
+    // -------------------------------------------------------------------------
+    // makeCalculatedPricesService
+    // -------------------------------------------------------------------------
+
+    public function testMakeCalculatedPricesServiceAcceptsAPurchase(): void
+    {
+        $purchase = new Purchase();
+        $vat = null;
+        $purchasePrice = $this->createMock(PurchasePrice::class);
+        $purchasePrice->method('setVatCalculationType')
+            ->willReturnCallback(function (VatCalc $v) use (&$vat, $purchasePrice) {
+                $vat = $v;
+                return $purchasePrice;
+            });
+        $purchasePrice->method('getTransportationPrice')
+            ->willReturnCallback(function () use (&$vat) {
+                return $vat === VatCalc::WithVAT ? 121.0 : 100.0;
+            });
+        $this->purchasePriceFactory->expects($this->once())->method('create')->with($purchase)->willReturn($purchasePrice);
+
+        $metadataFactory = $this->createMock(ClassMetadataFactory::class);
+        $metadataFactory->method('getMetadataFor')->willReturn(new ClassMetadata(Transportation::class));
+        $this->entityManager->method('getMetadataFactory')->willReturn($metadataFactory);
+
+        $transportation = new Transportation();
+        $this->service->makeCalculatedPricesService($transportation, $purchase);
+
+        $this->assertSame(100.0, $transportation->getCalculatedPrices()['priceNoVat']);
+        $this->assertSame(121.0, $transportation->getCalculatedPrices()['priceVat']);
     }
 
     // -------------------------------------------------------------------------

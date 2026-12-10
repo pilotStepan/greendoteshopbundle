@@ -8,9 +8,12 @@ use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCostCalculatedPrice;
 
 class AdditionalPurchaseCostMatrix
 {
-    private $data = [];
+    /** @var array<int, array{name: ?string, description: ?string, prices: array<string, ?float>}> keyed by cost id */
+    private array $data = [];
 
-    public function getData(){
+    /** @return array<int, array{name: ?string, description: ?string, prices: array<string, ?float>}> */
+    public function getData(): array
+    {
         return $this->data;
     }
 

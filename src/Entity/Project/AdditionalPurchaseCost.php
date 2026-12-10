@@ -20,20 +20,22 @@ class AdditionalPurchaseCost implements Translatable
 
     #[ORM\Column(length: 255)]
     #[Gedmo\Translatable]
-    private ?string $name = null;
+    private string $name;
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Gedmo\Translatable]
     private ?string $description = null;
 
+    /** @var Collection<int, HandlingPrice> */
     #[ORM\OneToMany(targetEntity: HandlingPrice::class, mappedBy: 'additionalPurchaseCost')]
     private Collection $handlingPrices;
 
+    /** @var Collection<int, Purchase> */
     #[ORM\ManyToMany(targetEntity: Purchase::class, mappedBy: 'additionalPurchaseCosts')]
     private Collection $purchases;
 
     #[Gedmo\Locale]
-    private $locale;
+    private ?string $locale = null;
 
     public function __construct()
     {
@@ -41,7 +43,7 @@ class AdditionalPurchaseCost implements Translatable
         $this->purchases = new ArrayCollection();
     }
 
-    public function setTranslatableLocale($locale): void
+    public function setTranslatableLocale(?string $locale): void
     {
         $this->locale = $locale;
     }
@@ -53,7 +55,7 @@ class AdditionalPurchaseCost implements Translatable
 
     public function getName(): ?string
     {
-        return $this->name;
+        return $this->name ?? null;
     }
 
     public function setName(string $name): static
