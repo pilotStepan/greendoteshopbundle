@@ -34,6 +34,11 @@ class PurchaseUpdate
             $this->applyClient($input->client, $purchase);
         }
 
+        // After the client, which may just have been created or replaced
+        if ($input->agreeNewsletter !== null) {
+            $purchase->getClient()?->setAgreeNewsletter($input->agreeNewsletter);
+        }
+
         if ($input->address !== null) {
             $this->applyAddress($input->address, $purchase);
         }

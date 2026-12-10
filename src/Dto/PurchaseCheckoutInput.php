@@ -107,6 +107,13 @@ class PurchaseCheckoutInput
     #[Assert\Length(max: 255)]
     public ?string $internalNumber = null;
 
+    /**
+     * Newsletter subscription of the purchase's client; null leaves it as it is.
+     */
+    #[Groups(['purchase:checkout'])]
+    #[Assert\Type('bool')]
+    public ?bool $agreeNewsletter = null;
+
 
     public static function validateAddress(?array $address, ExecutionContextInterface $context): void
     {
