@@ -116,8 +116,9 @@ class PurchaseUpdate
             $clientAddress = $user->getPrimaryAddress();
             if (!$clientAddress) {
                 $clientAddress = ClientAddress::fromArray($addressData);
+                // Attach first: setIsPrimary() ignores the flag on an address without a client
+                $user->addClientAddress($clientAddress);
                 $clientAddress->setIsPrimary(true);
-                $clientAddress->setClient($user);
                 $this->em->persist($clientAddress);
             } else {
                 $clientAddress->updateFromArray($addressData);
