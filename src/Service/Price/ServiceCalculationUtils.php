@@ -21,10 +21,11 @@ readonly class ServiceCalculationUtils
     ) {}
 
     public function getHandlingPriceForService(
-        Transportation|PaymentType $service
+        Transportation|PaymentType|AdditionalPurchaseCost $service,
+        ?\DateTimeInterface $date = null,
     ): ?HandlingPrice
     {
-        return $this->handlingPriceRepository->getByDate($service);
+        return $this->handlingPriceRepository->getByDate($service, $date);
     }
 
     /**

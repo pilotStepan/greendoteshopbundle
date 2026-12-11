@@ -353,13 +353,18 @@ class PurchasePrice
                 $includeFree = $additionalPurchaseCost->includeFree();
                 $additionalPurchaseCost = $additionalPurchaseCost->getAdditionalPurchaseCost();
             }
-            $price =  $this->serviceCalculationUtils->calculateServicePrice(
+            // an issued purchase keeps the price that was valid when it was issued
+            $handlingPrice = $this->serviceCalculationUtils->getHandlingPriceForService(
                 $additionalPurchaseCost,
+                $this->purchase->getPricingDate(),
+            );
+            $price = $handlingPrice ? $this->serviceCalculationUtils->calculateServicePrice(
+                $handlingPrice,
                 $this->conversionRate,
                 $this->vatCalculationType,
                 $purchasePrice,
                 true
-            );
+            ) : 0.0;
             if ($price > 0 or $includeFree){
                 $this->additionalPurchaseCostsCalculated [] = new AdditionalPurchaseCostCalculatedPrice(
                     $additionalPurchaseCost,
