@@ -9,6 +9,7 @@ use ApiPlatform\OpenApi\Model\Parameter;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Greendot\EshopBundle\Entity\Project\Producer;
+use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Repository\Project\CategoryRepository;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
@@ -36,18 +37,23 @@ class ProducerCategoryFilter extends AbstractFilter
 
         $categories = $this->categoryRepository->findAllChildCategoryIds($value);
 
-        $productJoin = $queryNameGenerator->generateJoinAlias('product');
-        $categoryProductsJoin = $queryNameGenerator->generateJoinAlias('categoryProducts');
-
+        $product = $queryNameGenerator->generateJoinAlias('product');
+        $categoryProduct = $queryNameGenerator->generateJoinAlias('categoryProducts');
         $categoriesParameter = $queryNameGenerator->generateParameterName('categories');
 
-        $alias = $queryBuilder->getAllAliases()[0];
-        $queryBuilder
-            ->leftJoin("$alias.Product", $productJoin)
-            ->leftJoin("$productJoin.categoryProducts", $categoryProductsJoin)
-            ->andWhere("$categoryProductsJoin.category in (:$categoriesParameter)")
-            ->setParameter($categoriesParameter, $categories);
+        // A subquery rather than joins: API Platform (FilterEagerLoadingExtension) would copy the joins into an
+        // IN subquery and keep the originals, and the database would pair the producer's products with themselves.
+        $subQuery = $queryBuilder->getEntityManager()->createQueryBuilder()
+            ->select("IDENTITY($product.producer)")
+            ->from(Product::class, $product)
+            ->join("$product.categoryProducts", $categoryProduct)
+            ->where("$categoryProduct.category IN (:$categoriesParameter)")
+            ->andWhere("$product.producer IS NOT NULL");
 
+        $alias = $queryBuilder->getRootAliases()[0];
+        $queryBuilder
+            ->andWhere($queryBuilder->expr()->in("$alias.id", $subQuery->getDQL()))
+            ->setParameter($categoriesParameter, $categories);
     }
 
     /**

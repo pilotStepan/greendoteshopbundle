@@ -147,6 +147,10 @@ class PaymentType implements Translatable
     #[ORM\Column(nullable: true)]
     private ?array $exportNames = null;
 
+    #[ApiProperty]
+    #[Groups(['payment:read', 'purchase:read'])]
+    private array $calculatedPrices = [];
+
     public function __construct()
     {
         $this->purchases = new ArrayCollection();
@@ -524,6 +528,17 @@ class PaymentType implements Translatable
     {
         $this->exportNames = $exportNames;
 
+        return $this;
+    }
+
+    public function getCalculatedPrices(): array
+    {
+        return $this->calculatedPrices;
+    }
+
+    public function setCalculatedPrices(array $calculatedPrices): self
+    {
+        $this->calculatedPrices = $calculatedPrices;
         return $this;
     }
 }

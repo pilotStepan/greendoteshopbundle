@@ -759,18 +759,6 @@ class ProductRepository extends HintedRepositoryBase
             ->distinct()
             ->andWhere('p.isVisible = :visible')
             ->setParameter('visible', true)
-            // ->leftJoin('p.productVariants', 'pv')
-            // ->addSelect('pv')         
-            // ->leftJoin('pv.parameters', 'pa')
-            // ->addSelect('pa')          
-            // ->leftJoin("p.labels", "l")
-            // ->addSelect("l")
-            // ->leftJoin("p.productParameterGroups", "ppg")
-            // ->addSelect("ppg")
-            // ->leftJoin("ppg.parameterGroup", "pg")
-            // ->addSelect("pg")
-            // ->leftJoin("pg.parameter", "pr")
-            // ->addSelect("pr")
         ;
         if ($count){
             $qb->select("COUNT(p.id)");
@@ -885,14 +873,6 @@ class ProductRepository extends HintedRepositoryBase
             ->getResult();
 
         return $products;
-        //     // ->leftJoin('par.parameterGroup', 'parg')
-        //     // ->addSelect('parg')
-        //     ->andWhere('p.id IN (:ids)')
-        //     ->setParameter('ids', $productIds)
-        //     ->andWhere('pv.isActive = true')
-        //     ->getQuery()
-        //     ->getResult();
-
     }
 
     public function findCategoryProductsOrdered(Category $category, int $limit, int $offset = 0): array

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Greendot\EshopBundle\Service\Price;
 
+use Greendot\EshopBundle\Entity\Project\AdditionalPurchaseCost;
 use Greendot\EshopBundle\Entity\Project\ConversionRate;
 use Greendot\EshopBundle\Entity\Project\Currency;
 use Greendot\EshopBundle\Enum\VatCalculationType;
@@ -20,17 +21,18 @@ readonly class ServiceCalculationUtils
     ) {}
 
     public function getHandlingPriceForService(
-        Transportation|PaymentType $service
+        Transportation|PaymentType|AdditionalPurchaseCost $service,
+        ?\DateTimeInterface $date = null,
     ): ?HandlingPrice
     {
-        return $this->handlingPriceRepository->getByDate($service);
+        return $this->handlingPriceRepository->getByDate($service, $date);
     }
 
     /**
      * Calculate handling (service) price
      */
     public function calculateServicePrice(
-        Transportation|PaymentType|HandlingPrice $service,
+        Transportation|PaymentType|HandlingPrice|AdditionalPurchaseCost $service,
         Currency|ConversionRate    $currencyOrConversionRate,
         VatCalculationType         $vatCalculationType = VatCalculationType::WithoutVAT,
         float                      $theoreticalAmount = 0.0,

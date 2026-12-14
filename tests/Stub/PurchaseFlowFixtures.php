@@ -29,6 +29,7 @@ use Greendot\EshopBundle\Service\Price\PurchasePriceFactory;
 use Greendot\EshopBundle\Service\Price\ProductVariantPriceFactory;
 use Greendot\EshopBundle\Repository\Project\CurrencyRepository;
 use Greendot\EshopBundle\Repository\Project\PaymentRepository;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostProvider;
 use Greendot\EshopBundle\Repository\Project\PurchaseRepository;
 use Greendot\EshopBundle\Parcel\ParcelServiceProviderInterface;
 use Greendot\EshopBundle\Service\Payment\PaymentActionLogger;
@@ -75,6 +76,7 @@ trait PurchaseFlowFixtures
             $this->createMock(WorkflowInterface::class),
             $paymentActionLogger,
             $paymentRepository ?? $this->createMock(PaymentRepository::class),
+            $this->createMock(AdditionalPurchaseCostProvider::class),
         ));
 
         return new Workflow($definition, new MethodMarkingStore(false, 'marking'), $dispatcher, PWC::NAME->value);

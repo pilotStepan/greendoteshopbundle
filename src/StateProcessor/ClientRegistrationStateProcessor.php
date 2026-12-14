@@ -5,7 +5,9 @@ namespace Greendot\EshopBundle\StateProcessor;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use Greendot\EshopBundle\Entity\Project\Client;
+use Greendot\EshopBundle\Event\ClientRegisteredEvent;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -20,6 +22,7 @@ final readonly class ClientRegistrationStateProcessor implements ProcessorInterf
         private ProcessorInterface          $processor,
         private UserPasswordHasherInterface $passwordHasher,
         private TokenStorageInterface       $tokenStorage,
+        private EventDispatcherInterface    $dispatcher,
         private RequestStack                $requestStack,
     ) {}
 
@@ -45,6 +48,7 @@ final readonly class ClientRegistrationStateProcessor implements ProcessorInterf
 
         $client = $this->processor->process($data, $operation, $uriVariables, $context);
 
+        $this->dispatcher->dispatch(new ClientRegisteredEvent($client));
         $this->authenticateClient($client);
         return $client;
     }

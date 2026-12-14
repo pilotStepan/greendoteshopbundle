@@ -60,6 +60,7 @@ class CartStateProcessor implements ProcessorInterface
             $purchaseProductVariant->setCalculatedMoney([]);
         }
 
+        // Recalculate prices after persisting so the response reflects the updated Transportation/PaymentType.
         $this->managePurchase->preparePrices($persisted);
         $this->calculatedPricesService->makeCalculatedPricesForPurchaseWithVariants($persisted);
 

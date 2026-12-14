@@ -22,6 +22,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Greendot\EshopBundle\StateProcessor\PurchaseCheckoutProcessor;
+use Greendot\EshopBundle\StateProcessor\PurchaseSessionUpdateProcessor;
 use Greendot\EshopBundle\StateProvider\PurchaseItemStateProvider;
 use Greendot\EshopBundle\StateProvider\PurchaseStateProvider;
 use Greendot\EshopBundle\StateProvider\PurchaseWishlistStateProvider;
@@ -76,6 +77,13 @@ use Symfony\Component\Serializer\Annotation\Groups;
             ],
             input: PurchaseCheckoutInput::class,
             processor: PurchaseCheckoutProcessor::class,
+        ),
+        new Patch(
+            uriTemplate: '/purchases/session/update',
+            denormalizationContext: ['groups' => ['purchase:checkout']],
+            input: PurchaseCheckoutInput::class,
+            read: false,
+            processor: PurchaseSessionUpdateProcessor::class,
         ),
         new Patch(
             uriTemplate: '/purchases/session',
@@ -341,7 +349,12 @@ class Purchase
     #[ORM\Column(type: 'integer', nullable: true)]
     private ?int $adId = null;
 
+    /** @var Collection<int, AdditionalPurchaseCost> */
+    #[ORM\ManyToMany(targetEntity: AdditionalPurchaseCost::class, inversedBy: 'purchases')]
+    private Collection $additionalPurchaseCosts;
+
     #[ORM\Column(nullable: true)]
+    #[Groups(['purchase:read', 'purchase:write'])]
     private ?array $additionalInfo = null;
 
     public function __construct()
@@ -357,6 +370,7 @@ class Purchase
         $this->paymentActions = new ArrayCollection();
         $this->purchaseDiscussions = new ArrayCollection();
         $this->transportationEvents = new ArrayCollection();
+        $this->additionalPurchaseCosts = new ArrayCollection();
     }
 
     /** @return Collection<int, Product> */
@@ -1251,6 +1265,30 @@ class Purchase
     public function setCalculatedPrices(array $calculatedPrices): Purchase
     {
         $this->calculatedPrices = $calculatedPrices;
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AdditionalPurchaseCost>
+     */
+    public function getAdditionalPurchaseCosts(): Collection
+    {
+        return $this->additionalPurchaseCosts;
+    }
+
+    public function addAdditionalPurchaseCost(AdditionalPurchaseCost $additionalPurchaseCost): static
+    {
+        if (!$this->additionalPurchaseCosts->contains($additionalPurchaseCost)) {
+            $this->additionalPurchaseCosts->add($additionalPurchaseCost);
+        }
+
+        return $this;
+    }
+
+    public function removeAdditionalPurchaseCost(AdditionalPurchaseCost $additionalPurchaseCost): static
+    {
+        $this->additionalPurchaseCosts->removeElement($additionalPurchaseCost);
+
         return $this;
     }
 

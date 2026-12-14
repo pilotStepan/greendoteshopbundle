@@ -2,6 +2,7 @@
 
 namespace Greendot\EshopBundle\Service\Price;
 
+use Greendot\EshopBundle\Entity\Project\AdditionalPurchaseCost;
 use Greendot\EshopBundle\Entity\Project\ConversionRate;
 use Greendot\EshopBundle\Entity\Project\Currency;
 use Greendot\EshopBundle\Entity\Project\HandlingPrice;
@@ -15,6 +16,10 @@ use Greendot\EshopBundle\Enum\VatCalculationType;
 use Greendot\EshopBundle\Enum\VoucherCalculationType;
 use Greendot\EshopBundle\Money\Money;
 use Greendot\EshopBundle\Repository\Project\SettingsRepository;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicy;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicyInterface;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostInterface;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostProvider;
 
 class PurchasePrice
 {
@@ -28,6 +33,11 @@ class PurchasePrice
     private ?float $transportationPrice = null;
     private ?HandlingPrice $paymentHandlingPrice = null;
     private ?float $paymentPrice = null;
+
+    private ?float $additionalPurchasePriceCombined = null;
+
+    /** @var list<array{vat: ?int, price: float}> each applied cost in the default currency, for the per-VAT totals */
+    private array $additionalPurchaseCostPrices = [];
     private ConversionRate $defaultConversionRate;
 
     private float $vouchersValue = 0;
@@ -40,6 +50,11 @@ class PurchasePrice
 
     private bool $freeFromPriceIncludesVat = false;
 
+    private array $additionalPurchaseCostsCalculated = [];
+
+    private array $additionalPurchaseCosts = [];
+
+
 
     public function __construct(
         private Purchase                            $purchase,
@@ -51,7 +66,9 @@ class PurchasePrice
         private readonly ProductVariantPriceFactory $productVariantPriceFactory,
         private readonly PriceUtils                 $priceUtils,
         private readonly ServiceCalculationUtils    $serviceCalculationUtils,
-        SettingsRepository         $settingsRepository
+        private readonly AdditionalPurchaseCostProvider $additionalPurchaseCostProvider,
+        SettingsRepository         $settingsRepository,
+        private readonly AdditionalPurchaseCostFreezePolicyInterface $additionalPurchaseCostFreezePolicy = new AdditionalPurchaseCostFreezePolicy(),
     )
     {
         foreach ($this->purchase->getVouchersUsed() as $voucher) {
@@ -72,28 +89,44 @@ class PurchasePrice
         if (is_bool($doesFreeFromPriceIncludesVat) && $doesFreeFromPriceIncludesVat){
             $this->freeFromPriceIncludesVat = true;
         }
+
         $this->loadVariants();
         $this->calculateVouchersValue();
     }
 
-    /* @deprecated use getMoney() instead */
-    public function getPrice(bool $includeServices = false, ?float $vat = null): ?float
+    /**
+     * Additional purchase costs count as services: they are part of the price only with $includeServices.
+     *
+     * @deprecated use getMoney() instead
+     */
+    public function getPrice(bool $includeServices = false, ?float $vat = null, bool $includeAdditionalPurchaseCosts = true): ?float
     {
         $price = $this->purchasePrice;
         if ($vat !== null) {
             $price = $this->getPriceByVat($vat);
+        }
+        if ($vat !== null) {
+            $vat = round($vat);
         }
         if ($includeServices) {
             if ($vat === null){
                 $price += $this->transportationPrice;
                 $price += $this->paymentPrice;
             }else{
-                $vat = round($vat);
                 if ($this->transportationHandlingPrice && $this->transportationHandlingPrice->getVat() == $vat) $price += $this->transportationPrice;
                 if ($this->paymentHandlingPrice && $this->paymentHandlingPrice->getVat() == $vat) $price += $this->paymentPrice;
             }
         }
         $price = $this->applyVoucher($price);
+        if ($includeServices && $includeAdditionalPurchaseCosts) {
+            // after the voucher: a voucher does not pay for additional costs
+            foreach ($this->additionalPurchaseCostPrices as $additionalPurchaseCostPrice) {
+                if ($vat === null || $additionalPurchaseCostPrice['vat'] == $vat) {
+                    $price += $additionalPurchaseCostPrice['price'];
+                }
+            }
+        }
+
         return $this->priceUtils->convertCurrency($price, $this->conversionRate);
     }
 
@@ -102,9 +135,9 @@ class PurchasePrice
         return $this->currency;
     }
 
-    public function getMoney(bool $includeServices = false, ?float $vat = null): Money
+    public function getMoney(bool $includeServices = false, ?float $vat = null, bool $includeAdditionalPurchaseCosts = true): Money
     {
-        return Money::fromCurrency($this->getPrice($includeServices, $vat), $this->currency);
+        return Money::fromCurrency($this->getPrice($includeServices, $vat, $includeAdditionalPurchaseCosts), $this->currency);
     }
 
     public function getTransportationMoney(): Money
@@ -151,6 +184,39 @@ class PurchasePrice
             return null;
         }
         return $this->priceUtils->convertCurrency($this->paymentPrice, $this->conversionRate);
+    }
+
+    public function getAdditionalCostsPrice(): ?float
+    {
+        if ($this->additionalPurchasePriceCombined > 0){
+            return $this->priceUtils->convertCurrency($this->additionalPurchasePriceCombined, $this->conversionRate);
+        }
+        return null;
+    }
+
+    /**
+     * @return AdditionalPurchaseCostCalculatedPrice[]
+     */
+    public function getAdditionalCosts(): array
+    {
+        return $this->additionalPurchaseCostsCalculated;
+    }
+
+    /**
+     * VAT rates of the applied additional costs, so per-VAT summaries (invoice) can list them.
+     *
+     * @return list<float>
+     */
+    public function getAdditionalCostVatPercentages(): array
+    {
+        $vatPercentages = [];
+        foreach ($this->additionalPurchaseCostPrices as $additionalPurchaseCostPrice) {
+            if ($additionalPurchaseCostPrice['vat'] !== null) {
+                $vatPercentages[] = (float) $additionalPurchaseCostPrice['vat'];
+            }
+        }
+
+        return array_values(array_unique($vatPercentages));
     }
 
     /**
@@ -283,6 +349,12 @@ class PurchasePrice
             $purchasePrice += $clonedProductVariantPrice->getPrice(true);
         }
 
+        if ($this->additionalPurchaseCostFreezePolicy->isFrozen($this->purchase)) {
+            $this->additionalPurchaseCosts = $this->purchase->getAdditionalPurchaseCosts()->toArray();
+        }else{
+            $this->additionalPurchaseCosts = iterator_to_array($this->additionalPurchaseCostProvider->get($this->purchase));
+        }
+
         if ($this->purchase->getTransportation()) {
             $this->setTransportationPrice($purchasePrice, $this->purchase->getTransportation());
         }
@@ -291,6 +363,43 @@ class PurchasePrice
             $this->setPaymentPrice($purchasePrice, $this->purchase->getPaymentType());
         }
 
+        $this->setAdditionalPurchaseCostPrice($purchasePrice);
+
+    }
+
+    private function setAdditionalPurchaseCostPrice(float $purchasePrice): void
+    {
+        $this->additionalPurchasePriceCombined = null;
+        $this->additionalPurchaseCostsCalculated = [];
+        $this->additionalPurchaseCostPrices = [];
+        foreach ($this->additionalPurchaseCosts as $additionalPurchaseCost){
+            $includeFree = true;
+            if ($additionalPurchaseCost instanceof AdditionalPurchaseCostInterface){
+                $includeFree = $additionalPurchaseCost->includeFree();
+                $additionalPurchaseCost = $additionalPurchaseCost->getAdditionalPurchaseCost();
+            }
+            // an issued purchase keeps the price that was valid when it was issued
+            $handlingPrice = $this->serviceCalculationUtils->getHandlingPriceForService(
+                $additionalPurchaseCost,
+                $this->purchase->getPricingDate(),
+            );
+            $price = $handlingPrice ? $this->serviceCalculationUtils->calculateServicePrice(
+                $handlingPrice,
+                $this->conversionRate,
+                $this->vatCalculationType,
+                $purchasePrice,
+                true
+            ) : 0.0;
+            if ($price > 0 or $includeFree){
+                $this->additionalPurchaseCostsCalculated [] = new AdditionalPurchaseCostCalculatedPrice(
+                    $additionalPurchaseCost,
+                    $this->priceUtils->convertCurrency($price, $this->conversionRate)
+                );
+
+                $this->additionalPurchasePriceCombined += $price;
+                $this->additionalPurchaseCostPrices[] = ['vat' => $handlingPrice?->getVat(), 'price' => $price];
+            }
+        }
     }
 
     private function setPaymentPrice(float $purchasePrice, PaymentType $paymentType): void

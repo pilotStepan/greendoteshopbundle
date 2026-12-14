@@ -148,6 +148,10 @@ service. It runs the tools directly, not through the Docker-based `composer test
   admins. `PurchaseIssueSubscriber` listens on `completed.checkout` / `completed.init_order` and must stay off
   the generic `completed` event.
 - A purchase that must be issued but isn't is a bug: throw, don't fall back to another date.
+- Which additional purchase costs apply is frozen when `AdditionalPurchaseCostFreezePolicyInterface` says so (default:
+  issued). Then `PurchasePrice` reads the costs linked to the purchase, otherwise it asks `AdditionalPurchaseCostProvider`.
+  A tenant that issues before it links the costs (BDL inquiries) aliases the interface to its own policy; bundle code
+  stays free of workflow places.
 - An issued purchase's references stay loadable after the catalog hides them (disabled transportation or payment
   type, inactive product or variant, soft-deleted currency). Doctrine SQL filters also apply to lazy loads, so
   `IssuedPurchaseReferencesListener` loads the to-one references of issued purchases and their lines with only the

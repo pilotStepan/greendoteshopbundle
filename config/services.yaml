@@ -41,3 +41,7 @@ services:
 
   Greendot\EshopBundle\Algolia\ProductIndexerInterface:
     alias: 'Greendot\EshopBundle\Algolia\ProductIndexer'
+
+  # tenants alias this to their own policy, e.g. to keep costs open on purchases they issue early
+  Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicyInterface:
+    alias: 'Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicy'

@@ -2,6 +2,8 @@
 
 namespace Greendot\EshopBundle\Repository\Project;
 
+use Doctrine\ORM\EntityManagerInterface;
+use Greendot\EshopBundle\Entity\Project\AdditionalPurchaseCost;
 use Greendot\EshopBundle\Entity\Project\HandlingPrice;
 use Greendot\EshopBundle\Entity\Project\PaymentType;
 use Greendot\EshopBundle\Entity\Project\Transportation;
@@ -13,21 +15,27 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class HandlingPriceRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly EntityManagerInterface $entityManager
+    )
     {
         parent::__construct($registry, HandlingPrice::class);
     }
 
     // get handling price from a specific transportation or paymentType that is valid by a date
-    public function GetByDate(Transportation|PaymentType $transportOrPayment, ?\DateTimeInterface $dateTime = null) : ?HandlingPrice
+    public function GetByDate(Transportation|PaymentType|AdditionalPurchaseCost $entity, ?\DateTimeInterface $dateTime = null) : ?HandlingPrice
     {
         // If date is null, make it today
         if ($dateTime === null) {
             $dateTime = new \DateTime();
         }
-
-        // Determine type
-        $type = $transportOrPayment instanceof Transportation ? 'transportation' : 'paymentType';
+        $type = match ($this->entityManager->getMetadataFactory()->getMetadataFor(get_class($entity))->getName()){
+            AdditionalPurchaseCost::class => 'additionalPurchaseCost',
+            Transportation::class => 'transportation',
+            PaymentType::class => 'paymentType',
+            default => throw new \LogicException(sprintf('No handling prices for %s.', get_class($entity))),
+        };
 
         // Start building the query
         $qb = $this->createQueryBuilder('h');
@@ -35,7 +43,7 @@ class HandlingPriceRepository extends ServiceEntityRepository
         // Bind transportation/paymentType id
         $result = $qb
             ->andWhere('h.' . $type . ' = :val')
-            ->setParameter('val', $transportOrPayment->getId())
+            ->setParameter('val', $entity->getId())
             // Bind date
             ->andWhere('h.validFrom <= :dateTime')
             ->andWhere(
@@ -53,28 +61,4 @@ class HandlingPriceRepository extends ServiceEntityRepository
         return $result[0] ?? null;
     }
 
-    //    /**
-    //     * @return HandlingPrice[] Returns an array of HandlingPrice objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('h')
-    //            ->andWhere('h.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('h.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
-
-    //    public function findOneBySomeField($value): ?HandlingPrice
-    //    {
-    //        return $this->createQueryBuilder('h')
-    //            ->andWhere('h.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
 }

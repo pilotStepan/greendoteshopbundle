@@ -94,6 +94,19 @@ class InvoiceDataFactoryTest extends TestCase
         $this->assertSame('EUR', $invoiceData->toPayNoVatMoneySecondary->iso);
     }
 
+    public function testVatSummaryHasACategoryForTheRateOfAnAdditionalCost(): void
+    {
+        $czk = (new Currency())->setName('CZK')->setSymbol('Kč')->setRounding(0)->setIsDefault(true);
+        $eur = (new Currency())->setName('EUR')->setSymbol('€')->setRounding(2)->setIsDefault(false);
+
+        $purchase = $this->buildPurchase($czk);
+        $factory = $this->makeFactory($czk, $eur, currentPurchaseCurrency: $czk, additionalCostVatPercentages: [10.0]);
+
+        $invoiceData = $factory->create($purchase);
+
+        $this->assertContains(10.0, array_map(static fn($category) => $category->percentage, $invoiceData->vatCategories));
+    }
+
     private function buildPurchase(Currency $currency): Purchase
     {
         $client = (new Client())->setName('John')->setSurname('Doe')->setIsAnonymous(true);
@@ -116,7 +129,8 @@ class InvoiceDataFactoryTest extends TestCase
         return $purchase;
     }
 
-    private function makeFactory(Currency $czk, Currency $eur, Currency $currentPurchaseCurrency): InvoiceDataFactory
+    /** @param list<float> $additionalCostVatPercentages */
+    private function makeFactory(Currency $czk, Currency $eur, Currency $currentPurchaseCurrency, array $additionalCostVatPercentages = []): InvoiceDataFactory
     {
         $currencyRepository = $this->createMock(CurrencyRepository::class);
         $currencyRepository->method('findOneBy')->willReturnCallback(
@@ -165,6 +179,7 @@ class InvoiceDataFactoryTest extends TestCase
             return new \Greendot\EshopBundle\Money\Money(0.0, $activeIso);
         });
         $calculator->method('getVouchersUsed')->willReturn([]);
+        $calculator->method('getAdditionalCostVatPercentages')->willReturn($additionalCostVatPercentages);
 
         $purchasePriceFactory = $this->createMock(PurchasePriceFactory::class);
         $purchasePriceFactory->method('create')->willReturnCallback(

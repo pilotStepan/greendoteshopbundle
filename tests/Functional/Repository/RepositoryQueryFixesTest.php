@@ -14,10 +14,15 @@ use Greendot\EshopBundle\Entity\Project\ProductVariant;
 use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Entity\Project\PurchaseProductVariant;
 use Greendot\EshopBundle\Repository\Project\CategoryProductRepository;
+use Greendot\EshopBundle\Repository\Project\ClientDiscountRepository;
+use Greendot\EshopBundle\Repository\Project\ConsentRepository;
 use Greendot\EshopBundle\Repository\Project\HandlingPriceRepository;
 use Greendot\EshopBundle\Repository\Project\ParameterRepository;
 use Greendot\EshopBundle\Repository\Project\ProductProductRepository;
 use Greendot\EshopBundle\Tests\App\ApiTestCase;
+use Greendot\EshopBundle\Tests\App\Factory\ClientDiscountFactory;
+use Greendot\EshopBundle\Tests\App\Factory\ClientFactory;
+use Greendot\EshopBundle\Tests\App\Factory\ConsentFactory;
 use Greendot\EshopBundle\Tests\App\Factory\ProductFactory;
 use Greendot\EshopBundle\Tests\App\Factory\ProductVariantFactory;
 use Greendot\EshopBundle\Tests\App\Factory\PurchaseFactory;
@@ -48,6 +53,34 @@ class RepositoryQueryFixesTest extends ApiTestCase
 
         $this->assertSame(['Acme'], array_map(fn(Parameter $p) => $p->getData(), $parameters));
         $this->assertSame([], $repository->getDistinctDataOfParameterGroupForProductVariantArray(null, [$a->getId()]));
+    }
+
+    public function testCurrentClientDiscountSkipsUsedDiscounts(): void
+    {
+        $client = ClientFactory::createOne()->object();
+        ClientDiscountFactory::createOne(['client' => $client, 'discount' => 50.0, 'isUsed' => true]);
+        $unused = ClientDiscountFactory::createOne(['client' => $client, 'discount' => 10.0])->object();
+        ClientDiscountFactory::createOne(['client' => ClientFactory::createOne(), 'discount' => 30.0]);
+
+        $this->assertSame($unused, $this->service(ClientDiscountRepository::class)->findCurrentClientDiscount($client));
+    }
+
+    public function testConsentIdsForPurchase(): void
+    {
+        $purchase = PurchaseFactory::createOne()->object();
+        $otherPurchase = PurchaseFactory::createOne()->object();
+        $purchaseWithoutConsents = PurchaseFactory::createOne()->object();
+        $shared = ConsentFactory::createOne()->object();
+        $own = ConsentFactory::createOne()->object();
+        $foreign = ConsentFactory::createOne()->object();
+        $purchase->addConsent($shared)->addConsent($own);
+        $otherPurchase->addConsent($shared)->addConsent($foreign);
+        $this->getEntityManager()->flush();
+
+        $repository = $this->service(ConsentRepository::class);
+
+        $this->assertEqualsCanonicalizing([$shared->getId(), $own->getId()], $repository->getIdsForPurchase($purchase));
+        $this->assertSame([], $repository->getIdsForPurchase($purchaseWithoutConsents));
     }
 
     public function testRelatedCategoriesIncludeAndExcludeCategoryTypes(): void

@@ -2,6 +2,7 @@
 
 namespace Greendot\EshopBundle\Tests\Service\Price;
 
+use Greendot\EshopBundle\Entity\Project\AdditionalPurchaseCost;
 use Greendot\EshopBundle\Entity\Project\ConversionRate;
 use Greendot\EshopBundle\Entity\Project\Currency;
 use Greendot\EshopBundle\Entity\Project\HandlingPrice;
@@ -66,6 +67,17 @@ class PriceCalculationFactoryUtil
                     $discount
                 )
             );
+    }
+
+    public static function makeAdditionalPurchaseCost(int $id, float $price, float $vatPercentage): AdditionalPurchaseCost
+    {
+        $cost = (new AdditionalPurchaseCost())
+            ->setName('Cost ' . $id)
+            ->addHandlingPrice(self::makeHandlingPrice($price, $vatPercentage));
+        // the calculated-price DTO is keyed by id, which only a persisted cost has
+        (new \ReflectionProperty($cost, 'id'))->setValue($cost, $id);
+
+        return $cost;
     }
 
     public static function czk(): Currency

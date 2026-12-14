@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\Patch;
 use Doctrine\ORM\Mapping as ORM;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use Gedmo\Translatable\Translatable;
 use ApiPlatform\Metadata\ApiResource;
 use Gedmo\Mapping\Annotation as Gedmo;
@@ -113,6 +114,9 @@ class Transportation implements Translatable
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private ?string $secretKey = null;
 
+    #[ApiProperty]
+    #[Groups(['transportation:read', 'transportation_group:read', 'purchase:read'])]
+    private array $calculatedPrices = [];
     #[Groups(['transportation:read', 'transportation_group:read'])]
     private ?float $freeFromPrice;
 
@@ -586,6 +590,16 @@ class Transportation implements Translatable
     {
         $this->exportNames = $exportNames;
 
+        return $this;
+    }
+
+    public function getCalculatedPrices(): array
+    {
+        return $this->calculatedPrices;
+    }
+    public function setCalculatedPrices(array $calculatedPrices): self
+    {
+        $this->calculatedPrices = $calculatedPrices;
         return $this;
     }
 }

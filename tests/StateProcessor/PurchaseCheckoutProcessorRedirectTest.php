@@ -14,6 +14,7 @@ use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Entity\Project\PaymentType;
 use Greendot\EshopBundle\Enum\PaymentTechnicalAction;
 use Greendot\EshopBundle\Money\Money;
+use Greendot\EshopBundle\Service\Cart\PurchaseUpdate;
 use Greendot\EshopBundle\Service\PaymentGateway\PaymentGatewayProvider;
 use Greendot\EshopBundle\StateProcessor\PurchaseCheckoutProcessor;
 use Greendot\EshopBundle\Workflow\PurchaseWorkflowContract as PWC;
@@ -106,6 +107,7 @@ class PurchaseCheckoutProcessorRedirectTest extends TestCase
             new PaymentGatewayProvider([$gateway]),
             $this->buildEndscreenUrlGenerator(),
             $this->buildManagePurchase($this->workflow, $total),
+            $this->createMock(PurchaseUpdate::class),
         );
 
         return (new \ReflectionMethod($processor, 'buildRedirectUrl'))->invoke($processor, $purchase);

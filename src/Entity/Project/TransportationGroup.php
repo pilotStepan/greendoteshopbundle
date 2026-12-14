@@ -15,6 +15,7 @@ use Gedmo\Translatable\Translatable;
 use Greendot\EshopBundle\Repository\Project\TransportationGroupRepository;
 use Gedmo\Mapping\Annotation as Gedmo;
 use Doctrine\ORM\Mapping as ORM;
+use Greendot\EshopBundle\StateProvider\TransportationGroupPrices;
 use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: TransportationGroupRepository::class)]
@@ -29,6 +30,8 @@ use Symfony\Component\Serializer\Annotation\Groups;
     ],
     normalizationContext: ['groups' => ['transportation_group:read']],
     denormalizationContext: ['groups' => ['transportation_group:write']],
+    provider: TransportationGroupPrices::class,
+
 )]
 class TransportationGroup implements Translatable
 {

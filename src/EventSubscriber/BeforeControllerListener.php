@@ -33,8 +33,13 @@ readonly class BeforeControllerListener implements EventSubscriberInterface
             : $event->getController();
 
         if ($controller instanceof ControllerTurnOffIsActiveFilterController) {
-            $this->entityManager->getFilters()->disable(DoctrineFiltersConfigNames::ProductActiveFilter->value);
-            $this->entityManager->getFilters()->disable(DoctrineFiltersConfigNames::ProductVariantActiveFilter->value);
+            $filters = $this->entityManager->getFilters();
+            if ($filters->isEnabled(DoctrineFiltersConfigNames::ProductActiveFilter->value)) {
+                $filters->disable(DoctrineFiltersConfigNames::ProductActiveFilter->value);
+            }
+            if ($filters->isEnabled(DoctrineFiltersConfigNames::ProductVariantActiveFilter->value)) {
+                $filters->disable(DoctrineFiltersConfigNames::ProductVariantActiveFilter->value);
+            }
         }
     }
 

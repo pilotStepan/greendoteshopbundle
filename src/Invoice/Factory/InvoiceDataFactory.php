@@ -544,6 +544,7 @@ final class InvoiceDataFactory
             $vatPercentages[] = $variantPriceCalc->getVatPercentage();
         }
         $vatPercentages[] = 21; // makeshift for payment and transportation
+        array_push($vatPercentages, ...$this->purchasePrice->getAdditionalCostVatPercentages());
         $vatPercentages = array_unique($vatPercentages);
 
         // create vat categories from vat percentages
