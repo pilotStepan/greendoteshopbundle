@@ -156,11 +156,11 @@ abstract class PriceCalculationTestCase extends TestCase
         VatCalc  $vatCalc,
         DiscCalc $discCalc,
         Currency $currency,
+        ?AdditionalPurchaseCostProvider $additionalPurchaseCostProvider = null,
     ): PurchasePrice
     {
         $conversionRate = $currency->getConversionRates()->first();
-        $additionalPurchaseCostProvider = $this->createMock(AdditionalPurchaseCostProvider::class);
-        $additionalPurchaseCostProvider->method('get')->willReturn([]);
+        $additionalPurchaseCostProvider ??= new AdditionalPurchaseCostProvider([]);
         return new PurchasePrice(
             $purchase,
             $vatCalc,
@@ -222,9 +222,6 @@ abstract class PriceCalculationTestCase extends TestCase
 
         $purchase->method('getPricingDate')->willReturn(new \DateTime('now'));
         $purchase->method('getVouchersUsed')->willReturn(new ArrayCollection($vouchers ?? []));
-        // These test purchases represent an in-progress (cart) purchase, so
-        // PurchasePrice must take the dynamic-calculation branch, not the frozen one.
-        $purchase->method('hasAnyPlace')->willReturn(true);
 
         return $purchase;
     }

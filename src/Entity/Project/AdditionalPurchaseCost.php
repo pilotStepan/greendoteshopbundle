@@ -125,7 +125,7 @@ class AdditionalPurchaseCost implements Translatable
         return $this;
     }
 
-    public function removePurchases(Purchase $purchase): static
+    public function removePurchase(Purchase $purchase): static
     {
         if ($this->purchases->removeElement($purchase)) {
             $purchase->removeAdditionalPurchaseCost($this);

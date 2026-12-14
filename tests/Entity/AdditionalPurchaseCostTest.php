@@ -23,7 +23,7 @@ class AdditionalPurchaseCostTest extends TestCase
         self::assertTrue($cost->getPurchases()->contains($purchase));
         self::assertTrue($purchase->getAdditionalPurchaseCosts()->contains($cost));
 
-        $cost->removePurchases($purchase);
+        $cost->removePurchase($purchase);
 
         self::assertCount(0, $cost->getPurchases());
         self::assertCount(0, $purchase->getAdditionalPurchaseCosts());

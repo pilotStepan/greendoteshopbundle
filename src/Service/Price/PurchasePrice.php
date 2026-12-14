@@ -18,7 +18,6 @@ use Greendot\EshopBundle\Money\Money;
 use Greendot\EshopBundle\Repository\Project\SettingsRepository;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostInterface;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostProvider;
-use Greendot\EshopBundle\Workflow\PurchaseWorkflowContract as PWC;
 
 class PurchasePrice
 {
@@ -34,6 +33,9 @@ class PurchasePrice
     private ?float $paymentPrice = null;
 
     private ?float $additionalPurchasePriceCombined = null;
+
+    /** @var list<array{vat: ?int, price: float}> each applied cost in the default currency, for the per-VAT totals */
+    private array $additionalPurchaseCostPrices = [];
     private ConversionRate $defaultConversionRate;
 
     private float $vouchersValue = 0;
@@ -64,7 +66,6 @@ class PurchasePrice
         private readonly ServiceCalculationUtils    $serviceCalculationUtils,
         private readonly AdditionalPurchaseCostProvider $additionalPurchaseCostProvider,
         SettingsRepository         $settingsRepository,
-        private readonly array $editablePurchasePlaces = [PWC::S_DRAFT->value, PWC::S_WISHLIST->value, PWC::S_CART->value],
     )
     {
         foreach ($this->purchase->getVouchersUsed() as $voucher) {
@@ -90,26 +91,37 @@ class PurchasePrice
         $this->calculateVouchersValue();
     }
 
-    /* @deprecated use getMoney() instead */
+    /**
+     * Additional purchase costs count as services: they are part of the price only with $includeServices.
+     *
+     * @deprecated use getMoney() instead
+     */
     public function getPrice(bool $includeServices = false, ?float $vat = null, bool $includeAdditionalPurchaseCosts = true): ?float
     {
         $price = $this->purchasePrice;
         if ($vat !== null) {
             $price = $this->getPriceByVat($vat);
         }
+        if ($vat !== null) {
+            $vat = round($vat);
+        }
         if ($includeServices) {
             if ($vat === null){
                 $price += $this->transportationPrice;
                 $price += $this->paymentPrice;
             }else{
-                $vat = round($vat);
                 if ($this->transportationHandlingPrice && $this->transportationHandlingPrice->getVat() == $vat) $price += $this->transportationPrice;
                 if ($this->paymentHandlingPrice && $this->paymentHandlingPrice->getVat() == $vat) $price += $this->paymentPrice;
             }
         }
         $price = $this->applyVoucher($price);
-        if ($includeAdditionalPurchaseCosts){
-            $price += $this->additionalPurchasePriceCombined;
+        if ($includeServices && $includeAdditionalPurchaseCosts) {
+            // after the voucher: a voucher does not pay for additional costs
+            foreach ($this->additionalPurchaseCostPrices as $additionalPurchaseCostPrice) {
+                if ($vat === null || $additionalPurchaseCostPrice['vat'] == $vat) {
+                    $price += $additionalPurchaseCostPrice['price'];
+                }
+            }
         }
 
         return $this->priceUtils->convertCurrency($price, $this->conversionRate);
@@ -185,6 +197,23 @@ class PurchasePrice
     public function getAdditionalCosts(): array
     {
         return $this->additionalPurchaseCostsCalculated;
+    }
+
+    /**
+     * VAT rates of the applied additional costs, so per-VAT summaries (invoice) can list them.
+     *
+     * @return list<float>
+     */
+    public function getAdditionalCostVatPercentages(): array
+    {
+        $vatPercentages = [];
+        foreach ($this->additionalPurchaseCostPrices as $additionalPurchaseCostPrice) {
+            if ($additionalPurchaseCostPrice['vat'] !== null) {
+                $vatPercentages[] = (float) $additionalPurchaseCostPrice['vat'];
+            }
+        }
+
+        return array_values(array_unique($vatPercentages));
     }
 
     /**
@@ -317,15 +346,9 @@ class PurchasePrice
             $purchasePrice += $clonedProductVariantPrice->getPrice(true);
         }
 
-        /**
-         * On checkout - relationship between purchase & additionalPurchaseCosts is created.
-         * Checkout doesn't land the purchase on a single terminal place (it fans out into
-         * logistics/payment tracking places long before reaching "completed"), so instead of
-         * listing every post-checkout place, we treat anything other than the still-editable
-         * pre-checkout places as frozen. Mirrors PriceUtils::getConversionRate().
-         */
-
-        if (!$this->purchase->hasAnyPlace(...$this->editablePurchasePlaces)){
+        // The checkout transition links the costs that applied to the purchase. Once issued, the purchase keeps
+        // them, as it keeps its prices; workflow places belong to tenants and say nothing about this.
+        if ($this->purchase->isIssued()) {
             $this->additionalPurchaseCosts = $this->purchase->getAdditionalPurchaseCosts()->toArray();
         }else{
             $this->additionalPurchaseCosts = iterator_to_array($this->additionalPurchaseCostProvider->get($this->purchase));
@@ -347,6 +370,7 @@ class PurchasePrice
     {
         $this->additionalPurchasePriceCombined = null;
         $this->additionalPurchaseCostsCalculated = [];
+        $this->additionalPurchaseCostPrices = [];
         foreach ($this->additionalPurchaseCosts as $additionalPurchaseCost){
             $includeFree = true;
             if ($additionalPurchaseCost instanceof AdditionalPurchaseCostInterface){
@@ -372,6 +396,7 @@ class PurchasePrice
                 );
 
                 $this->additionalPurchasePriceCombined += $price;
+                $this->additionalPurchaseCostPrices[] = ['vat' => $handlingPrice?->getVat(), 'price' => $price];
             }
         }
     }
@@ -455,17 +480,4 @@ class PurchasePrice
         $this->discountPercentage = $discountPercentageCount > 0 ? $discountPercentageSum / $discountPercentageCount : 0;
     }
 
-}
-
-class AdditionalPurchaseCostCalculatedPrice
-{
-    public int $id;
-
-    public function __construct(
-        public AdditionalPurchaseCost $additionalPurchaseCost,
-        public ?float $price = null
-    )
-    {
-        $this->id = $additionalPurchaseCost->getId();
-    }
 }

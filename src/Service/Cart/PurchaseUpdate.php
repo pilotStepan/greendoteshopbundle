@@ -86,10 +86,6 @@ class PurchaseUpdate
             $client->setLocale($this->requestStack->getCurrentRequest()?->getLocale());
         }
 
-        if (!$client->getPrimaryAddress() and $purchase->getPurchaseAddress()){
-            $address =$purchase->getPurchaseAddress();
-        }
-
         $purchase->setClient($client);
     }
 
