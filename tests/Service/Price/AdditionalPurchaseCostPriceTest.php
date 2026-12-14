@@ -7,6 +7,8 @@ use Greendot\EshopBundle\Entity\Project\AdditionalPurchaseCost;
 use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Enum\DiscountCalculationType as DiscCalc;
 use Greendot\EshopBundle\Enum\VatCalculationType as VatCalc;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicy;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicyInterface;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostInterface;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostProvider;
 use Greendot\EshopBundle\Service\Price\PurchasePrice;
@@ -42,6 +44,30 @@ class AdditionalPurchaseCostPriceTest extends PriceCalculationTestCase
         $pp = $this->price($purchase, FactoryUtil::makeAdditionalPurchaseCost(1, 50, 21));
 
         $this->assertEqualsWithDelta(230.0, $pp->getPrice(true), 0.001);
+    }
+
+    /** A tenant that issues early (BDL inquiries) keeps the costs open until its own step links them. */
+    public function testIssuedPurchaseTakesCurrentlyApplicableCostsWhileThePolicySaysTheyAreNotFrozen(): void
+    {
+        $purchase = $this->purchaseWithTwoVatRates(issuedWithCosts: []);
+        $notFrozen = new class implements AdditionalPurchaseCostFreezePolicyInterface {
+            public function isFrozen(Purchase $purchase): bool
+            {
+                return false;
+            }
+        };
+
+        $pp = $this->price($purchase, FactoryUtil::makeAdditionalPurchaseCost(1, 50, 21), freezePolicy: $notFrozen);
+
+        $this->assertEqualsWithDelta(250.0, $pp->getPrice(true), 0.001);
+    }
+
+    public function testDefaultPolicyFreezesCostsOfIssuedPurchases(): void
+    {
+        $policy = new AdditionalPurchaseCostFreezePolicy();
+
+        $this->assertFalse($policy->isFrozen(new Purchase()));
+        $this->assertTrue($policy->isFrozen((new Purchase())->issue()));
     }
 
     public function testPriceByVatAddsCostOnlyToItsOwnVatRate(): void
@@ -90,8 +116,14 @@ class AdditionalPurchaseCostPriceTest extends PriceCalculationTestCase
         return $purchase;
     }
 
-    private function price(Purchase $purchase, AdditionalPurchaseCost ...$applicable): PurchasePrice
+    private function price(
+        Purchase $purchase,
+        AdditionalPurchaseCost $cost,
+        ?AdditionalPurchaseCost $otherCost = null,
+        ?AdditionalPurchaseCostFreezePolicyInterface $freezePolicy = null,
+    ): PurchasePrice
     {
+        $applicable = array_filter([$cost, $otherCost]);
         $costs = array_map(static fn(AdditionalPurchaseCost $cost) => new class($cost) implements AdditionalPurchaseCostInterface {
             public function __construct(private readonly AdditionalPurchaseCost $cost) {}
 
@@ -117,6 +149,7 @@ class AdditionalPurchaseCostPriceTest extends PriceCalculationTestCase
             DiscCalc::WithDiscount,
             FactoryUtil::czk(),
             new AdditionalPurchaseCostProvider($costs),
+            $freezePolicy,
         );
     }
 }

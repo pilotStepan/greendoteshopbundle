@@ -16,6 +16,8 @@ use Greendot\EshopBundle\Enum\VatCalculationType;
 use Greendot\EshopBundle\Enum\VoucherCalculationType;
 use Greendot\EshopBundle\Money\Money;
 use Greendot\EshopBundle\Repository\Project\SettingsRepository;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicy;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicyInterface;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostInterface;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostProvider;
 
@@ -66,6 +68,7 @@ class PurchasePrice
         private readonly ServiceCalculationUtils    $serviceCalculationUtils,
         private readonly AdditionalPurchaseCostProvider $additionalPurchaseCostProvider,
         SettingsRepository         $settingsRepository,
+        private readonly AdditionalPurchaseCostFreezePolicyInterface $additionalPurchaseCostFreezePolicy = new AdditionalPurchaseCostFreezePolicy(),
     )
     {
         foreach ($this->purchase->getVouchersUsed() as $voucher) {
@@ -346,9 +349,7 @@ class PurchasePrice
             $purchasePrice += $clonedProductVariantPrice->getPrice(true);
         }
 
-        // The checkout transition links the costs that applied to the purchase. Once issued, the purchase keeps
-        // them, as it keeps its prices; workflow places belong to tenants and say nothing about this.
-        if ($this->purchase->isIssued()) {
+        if ($this->additionalPurchaseCostFreezePolicy->isFrozen($this->purchase)) {
             $this->additionalPurchaseCosts = $this->purchase->getAdditionalPurchaseCosts()->toArray();
         }else{
             $this->additionalPurchaseCosts = iterator_to_array($this->additionalPurchaseCostProvider->get($this->purchase));

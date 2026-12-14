@@ -32,6 +32,8 @@ use Greendot\EshopBundle\Service\Price\Extension\DiscountCombination\HighestDisc
 use Greendot\EshopBundle\Service\Price\Extension\DiscountCombination\SumDiscountStrategy;
 use Greendot\EshopBundle\Service\Price\ProductVariantPriceFactory;
 use Greendot\EshopBundle\Repository\Project\HandlingPriceRepository;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicy;
+use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostFreezePolicyInterface;
 use Greendot\EshopBundle\Service\Price\AdditionalPurchaseCost\AdditionalPurchaseCostProvider;
 use Greendot\EshopBundle\Tests\Service\Price\PriceCalculationFactoryUtil as FactoryUtil;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -157,6 +159,7 @@ abstract class PriceCalculationTestCase extends TestCase
         DiscCalc $discCalc,
         Currency $currency,
         ?AdditionalPurchaseCostProvider $additionalPurchaseCostProvider = null,
+        ?AdditionalPurchaseCostFreezePolicyInterface $additionalPurchaseCostFreezePolicy = null,
     ): PurchasePrice
     {
         $conversionRate = $currency->getConversionRates()->first();
@@ -172,7 +175,8 @@ abstract class PriceCalculationTestCase extends TestCase
             $this->priceUtils,
             $this->serviceCalculationUtils,
             $additionalPurchaseCostProvider,
-            $this->settingsRepository
+            $this->settingsRepository,
+            $additionalPurchaseCostFreezePolicy ?? new AdditionalPurchaseCostFreezePolicy(),
         );
     }
 
