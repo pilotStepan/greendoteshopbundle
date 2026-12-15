@@ -494,7 +494,7 @@ class ProductVariantPrice
 
             if (!$price->isIsPackage() or $this->amount % $price->getMinimalAmount() == 0) {
                 $values = $this->calculateValues($remainingAmount, $price);
-                $this->minPrice = $price->getMinPrice() * $remainingAmount;
+                $this->minPrice = ($discountedPrice?->getMinPrice() ?? $price->getMinPrice()) * $remainingAmount;
 
                 $priceAmount += $values['price'];
                 $vatAmount += $values['vatAmount'];
@@ -522,7 +522,7 @@ class ProductVariantPrice
             $remainingAmount -= $amountTaken;
 
             $values = $this->calculateValues($amountTaken, $price);
-            $this->minPrice = $price->getMinPrice() * $remainingAmount;
+            $this->minPrice = ($discountedPrice?->getMinPrice() ?? $price->getMinPrice()) * $remainingAmount;
             $priceAmount += $values['price'];
             $vatAmount += $values['vatAmount'];
 

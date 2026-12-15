@@ -242,6 +242,62 @@ class ProductVariantPriceDataProvider
                 'clientDiscount' => 0,
                 'expectedPrice' => 60.0,
             ],
+            // sale + client discount stops at the minPrice of the sale price
+            'MP2' => [
+                'productType' => 'pv',
+                'prices' => [[
+                    'price' => FactoryUtil::makePrice(668, 21, minPrice: 244),
+                    'discounted' => FactoryUtil::makePrice(668, 21, discount: 35, minPrice: 434.2),
+                ]],
+                'amount' => 1,
+                'vatCalc' => VatCalc::WithoutVAT,
+                'currency' => FactoryUtil::czk(),
+                'discCalc' => DiscCalc::WithDiscount,
+                'clientDiscount' => 10,
+                'expectedPrice' => 434.2,
+            ],
+            // the floor scales with amount
+            'MP3' => [
+                'productType' => 'pv',
+                'prices' => [[
+                    'price' => FactoryUtil::makePrice(668, 21, minPrice: 244),
+                    'discounted' => FactoryUtil::makePrice(668, 21, discount: 35, minPrice: 434.2),
+                ]],
+                'amount' => 3,
+                'vatCalc' => VatCalc::WithoutVAT,
+                'currency' => FactoryUtil::czk(),
+                'discCalc' => DiscCalc::WithDiscount,
+                'clientDiscount' => 10,
+                'expectedPrice' => 1302.6,
+            ],
+            // same for the after registration price of an anonymous visitor
+            'MP4' => [
+                'productType' => 'pv',
+                'prices' => [[
+                    'price' => FactoryUtil::makePrice(668, 21, minPrice: 244),
+                    'discounted' => FactoryUtil::makePrice(668, 21, discount: 35, minPrice: 434.2),
+                ]],
+                'amount' => 1,
+                'vatCalc' => VatCalc::WithoutVAT,
+                'currency' => FactoryUtil::czk(),
+                'discCalc' => DiscCalc::WithDiscountPlusAfterRegistrationDiscount,
+                'clientDiscount' => null,
+                'expectedPrice' => 434.2,
+            ],
+            // sale price without its own minPrice falls back to the regular one
+            'MP5' => [
+                'productType' => 'pv',
+                'prices' => [[
+                    'price' => FactoryUtil::makePrice(668, 21, minPrice: 244),
+                    'discounted' => FactoryUtil::makePrice(668, 21, discount: 35)->setMinPrice(null),
+                ]],
+                'amount' => 1,
+                'vatCalc' => VatCalc::WithoutVAT,
+                'currency' => FactoryUtil::czk(),
+                'discCalc' => DiscCalc::WithDiscount,
+                'clientDiscount' => 50,
+                'expectedPrice' => 244.0,
+            ],
         ];
     }
 
