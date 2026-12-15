@@ -298,6 +298,34 @@ class ProductVariantPriceDataProvider
                 'clientDiscount' => 50,
                 'expectedPrice' => 244.0,
             ],
+            // zero minPrice on the sale price does not remove the regular one
+            'MP6' => [
+                'productType' => 'pv',
+                'prices' => [[
+                    'price' => FactoryUtil::makePrice(668, 21, minPrice: 244),
+                    'discounted' => FactoryUtil::makePrice(668, 21, discount: 35, minPrice: 0),
+                ]],
+                'amount' => 1,
+                'vatCalc' => VatCalc::WithoutVAT,
+                'currency' => FactoryUtil::czk(),
+                'discCalc' => DiscCalc::WithDiscount,
+                'clientDiscount' => 50,
+                'expectedPrice' => 244.0,
+            ],
+            // lower minPrice on the sale price does not undercut the regular one
+            'MP7' => [
+                'productType' => 'pv',
+                'prices' => [[
+                    'price' => FactoryUtil::makePrice(668, 21, minPrice: 244),
+                    'discounted' => FactoryUtil::makePrice(668, 21, discount: 35, minPrice: 100),
+                ]],
+                'amount' => 1,
+                'vatCalc' => VatCalc::WithoutVAT,
+                'currency' => FactoryUtil::czk(),
+                'discCalc' => DiscCalc::WithDiscount,
+                'clientDiscount' => 50,
+                'expectedPrice' => 244.0,
+            ],
         ];
     }
 

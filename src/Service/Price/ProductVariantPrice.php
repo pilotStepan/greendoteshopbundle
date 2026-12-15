@@ -494,7 +494,7 @@ class ProductVariantPrice
 
             if (!$price->isIsPackage() or $this->amount % $price->getMinimalAmount() == 0) {
                 $values = $this->calculateValues($remainingAmount, $price);
-                $this->minPrice = ($discountedPrice?->getMinPrice() ?? $price->getMinPrice()) * $remainingAmount;
+                $this->minPrice = $this->getEffectiveMinPrice($price, $discountedPrice) * $remainingAmount;
 
                 $priceAmount += $values['price'];
                 $vatAmount += $values['vatAmount'];
@@ -522,7 +522,7 @@ class ProductVariantPrice
             $remainingAmount -= $amountTaken;
 
             $values = $this->calculateValues($amountTaken, $price);
-            $this->minPrice = ($discountedPrice?->getMinPrice() ?? $price->getMinPrice()) * $remainingAmount;
+            $this->minPrice = $this->getEffectiveMinPrice($price, $discountedPrice) * $remainingAmount;
             $priceAmount += $values['price'];
             $vatAmount += $values['vatAmount'];
 
@@ -541,6 +541,14 @@ class ProductVariantPrice
 
         $this->discountValue = $discountedAmount;
         $this->discountPercentage = $this->priceUtils->calculatePercentage($priceAmount, null, $discountedAmount);
+    }
+
+    /**
+     * The discounted row can have its own min price, but it never goes below the regular one.
+     */
+    private function getEffectiveMinPrice(Price $price, ?Price $discountedPrice): float
+    {
+        return max($price->getMinPrice() ?? 0.0, $discountedPrice?->getMinPrice() ?? 0.0);
     }
 
     /** @return array{price: float|int, discountedAmount: float|int|null, vatAmount: float|int|null} */
