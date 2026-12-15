@@ -31,6 +31,10 @@ class EntityLogEntry extends AbstractLogEntry
     #[ORM\Column(name: 'revert_of_version', type: 'integer', nullable: true)]
     protected ?int $revertOfVersion = null;
 
+    /** The author's name at the time of the change; `username` holds the e-mail. */
+    #[ORM\Column(name: 'user_display_name', length: 255, nullable: true)]
+    protected ?string $userDisplayName = null;
+
     public function getLocale(): ?string
     {
         return $this->locale;
@@ -81,6 +85,18 @@ class EntityLogEntry extends AbstractLogEntry
     public function setRevertOfVersion(?int $revertOfVersion): self
     {
         $this->revertOfVersion = $revertOfVersion;
+
+        return $this;
+    }
+
+    public function getUserDisplayName(): ?string
+    {
+        return $this->userDisplayName;
+    }
+
+    public function setUserDisplayName(?string $userDisplayName): self
+    {
+        $this->userDisplayName = $userDisplayName;
 
         return $this;
     }
