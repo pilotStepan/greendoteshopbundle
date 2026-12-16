@@ -1,0 +1,51 @@
+{
+  "schedules": {
+    "old": {"validFrom": "2026-01-01", "weekdays": {"1": [["08:00","16:00",false]], "5": [["08:00","14:00",false]]}},
+    "new": {"validFrom": "2027-01-01", "weekdays": {"1": [["07:30","10:00",false],["10:30","16:00",false]], "5": [["08:00","12:00",false]]}}
+  },
+  "exceptions": {
+    "outage": {"id": 1, "type": "once", "start": "2026-12-21", "length": 1, "ranges": []},
+    "christmas": {"id": 2, "type": "fixed_date", "start": "2026-12-24", "everyMonths": 12, "length": 9, "ranges": []},
+    "openChristmasMonday": {"id": 3, "type": "once", "start": "2026-12-28", "length": 1, "ranges": [["09:00","11:00",false]]},
+    "inventory": {"id": 4, "type": "weekday_in_month", "start": "2027-03-01", "everyMonths": 3, "weekOrdinal": -1, "weekday": 5, "length": 1, "ranges": [["06:00","13:30",true],["13:30","16:00",false]]},
+    "firstMonday": {"id": 5, "type": "weekday_in_month", "start": "2027-01-01", "everyMonths": 1, "weekOrdinal": 1, "weekday": 1, "length": 1, "ranges": []},
+    "goodFriday": {"id": 6, "type": "easter", "start": "2026-01-01", "easterOffset": -2, "length": 1, "ranges": []},
+    "monthEnd": {"id": 7, "type": "fixed_date", "start": "2027-01-31", "everyMonths": 1, "length": 1, "ranges": []},
+    "leapDay": {"id": 8, "type": "fixed_date", "start": "2024-02-29", "everyMonths": 12, "length": 1, "ranges": []},
+    "newYearsDay": {"id": 9, "type": "fixed_date", "start": "2026-01-01", "everyMonths": 12, "length": 1, "ranges": [["10:00","12:00",false]]},
+    "newYearsDayNewer": {"id": 10, "type": "fixed_date", "start": "2026-01-01", "everyMonths": 12, "length": 1, "ranges": [["13:00","14:00",false]]}
+  },
+  "days": [
+    {"name": "usual day", "schedules": ["old"], "exceptions": [], "date": "2026-12-14", "expected": [["08:00","16:00",false]]},
+    {"name": "weekday without rows", "schedules": ["old"], "exceptions": [], "date": "2026-12-15", "expected": []},
+    {"name": "before the first version", "schedules": ["old"], "exceptions": ["outage"], "date": "2025-12-31", "expected": null},
+    {"name": "last day of the old version", "schedules": ["old","new"], "exceptions": [], "date": "2026-12-28", "expected": [["08:00","16:00",false]]},
+    {"name": "new version starts", "schedules": ["old","new"], "exceptions": [], "date": "2027-01-01", "expected": [["08:00","12:00",false]]},
+    {"name": "new version with lunch gap", "schedules": ["old","new"], "exceptions": [], "date": "2027-01-04", "expected": [["07:30","10:00",false],["10:30","16:00",false]]},
+    {"name": "one-time outage", "schedules": ["old"], "exceptions": ["outage"], "date": "2026-12-21", "expected": []},
+    {"name": "outage does not repeat", "schedules": ["old"], "exceptions": ["outage"], "date": "2026-12-28", "expected": [["08:00","16:00",false]]},
+    {"name": "closure wins on the day a version starts", "schedules": ["old","new"], "exceptions": ["christmas"], "date": "2027-01-01", "expected": []},
+    {"name": "christmas is over", "schedules": ["old","new"], "exceptions": ["christmas"], "date": "2027-01-04", "expected": [["07:30","10:00",false],["10:30","16:00",false]]},
+    {"name": "christmas next year", "schedules": ["new"], "exceptions": ["christmas"], "date": "2027-12-24", "expected": []},
+    {"name": "once beats repeating", "schedules": ["old"], "exceptions": ["christmas","openChristmasMonday"], "date": "2026-12-28", "expected": [["09:00","11:00",false]]},
+    {"name": "shorter repeating wins", "schedules": ["new"], "exceptions": ["christmas","newYearsDay"], "date": "2027-01-01", "expected": [["10:00","12:00",false]]},
+    {"name": "newer wins a tie", "schedules": ["new"], "exceptions": ["newYearsDay","newYearsDayNewer"], "date": "2027-01-01", "expected": [["13:00","14:00",false]]},
+    {"name": "quarterly last friday", "schedules": ["new"], "exceptions": ["inventory"], "date": "2027-03-26", "expected": [["06:00","13:30",true],["13:30","16:00",false]]},
+    {"name": "first monday", "schedules": ["new"], "exceptions": ["firstMonday"], "date": "2027-02-01", "expected": []},
+    {"name": "good friday", "schedules": ["new"], "exceptions": ["goodFriday"], "date": "2027-03-26", "expected": []}
+  ],
+  "starts": [
+    {"exception": "inventory", "from": "2027-01-01", "to": "2027-12-31", "expected": ["2027-03-26","2027-06-25","2027-09-24","2027-12-31"]},
+    {"exception": "goodFriday", "from": "2026-01-01", "to": "2028-12-31", "expected": ["2026-04-03","2027-03-26","2028-04-14"]},
+    {"exception": "monthEnd", "from": "2027-01-01", "to": "2027-04-30", "expected": ["2027-01-31","2027-02-28","2027-03-31","2027-04-30"]},
+    {"exception": "leapDay", "from": "2024-01-01", "to": "2028-12-31", "expected": ["2024-02-29","2025-02-28","2026-02-28","2027-02-28","2028-02-29"]},
+    {"exception": "christmas", "from": "2025-01-01", "to": "2027-12-31", "expected": ["2026-12-24","2027-12-24"]}
+  ],
+  "easter": {"2000": "2000-04-23", "2024": "2024-03-31", "2026": "2026-04-05", "2027": "2027-03-28", "2038": "2038-04-25", "2285": "2285-03-22"},
+  "validation": [
+    {"ranges": [["08:00","12:00",false],["12:00","12:30",true],["12:30","16:00",false]], "expected": []},
+    {"ranges": [["07:30","10:00",false],["10:00","11:30",true],["10:30","16:00",false]], "expected": ["overlap"]},
+    {"ranges": [["12:00","12:00",false]], "expected": ["ends_before_start"]},
+    {"ranges": [["8:00","25:00",false]], "expected": ["invalid_time"]}
+  ]
+}

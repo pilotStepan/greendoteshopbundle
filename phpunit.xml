@@ -24,6 +24,7 @@
             <directory>tests/Messenger</directory>
             <directory>tests/Money</directory>
             <directory>tests/Notification</directory>
+            <directory>tests/OpeningHours</directory>
             <directory>tests/Parcel</directory>
             <directory>tests/Schema</directory>
             <directory>tests/Service</directory>
