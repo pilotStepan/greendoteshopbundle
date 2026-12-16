@@ -40,6 +40,27 @@ class GreendotEshopBundleConfigurationTest extends TestCase
         }
     }
 
+    public function testOpeningHoursTimezoneDefaultsToPrague(): void
+    {
+        $builder = new ContainerBuilder();
+        $builder->setParameter('kernel.environment', 'test');
+        $builder->setParameter('kernel.build_dir', sys_get_temp_dir());
+        (new GreendotEshopBundle())->getContainerExtension()->load([], $builder);
+
+        self::assertSame('Europe/Prague', $builder->getParameter('greendot_eshop.opening_hours.timezone'));
+    }
+
+    public function testUnknownOpeningHoursTimezoneIsRejected(): void
+    {
+        $builder = new ContainerBuilder();
+        $builder->setParameter('kernel.environment', 'test');
+        $builder->setParameter('kernel.build_dir', sys_get_temp_dir());
+
+        $this->expectException(InvalidConfigurationException::class);
+
+        (new GreendotEshopBundle())->getContainerExtension()->load([['opening_hours' => ['timezone' => 'Europe/Praha']]], $builder);
+    }
+
     public function testPayBySquareBeneficiaryNameDefaultsToEmpty(): void
     {
         self::assertSame('', $this->loadPayBySquareConfig([])->getParameter('greendot_eshop.payment.pay_by_square.beneficiary_name'));

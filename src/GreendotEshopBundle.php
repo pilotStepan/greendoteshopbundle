@@ -71,6 +71,19 @@ class GreendotEshopBundle extends AbstractBundle
                         ->booleanNode('has_landing')->defaultValue(true)->end()
                     ->end()
                 ->end()
+                ->arrayNode('opening_hours')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->stringNode('timezone')
+                            ->info('Decides what "today" and "open now" mean, independently of the server timezone.')
+                            ->defaultValue('Europe/Prague')
+                            ->validate()
+                                ->ifNotInArray(\DateTimeZone::listIdentifiers())
+                                ->thenInvalid('Invalid opening hours timezone %s')
+                            ->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('gtm')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -288,6 +301,7 @@ class GreendotEshopBundle extends AbstractBundle
             'greendot_eshop.gtm.enhanced_conversions',
             $config['gtm']['enhanced_conversions'] ?? false
         );
+        $builder->setParameter('greendot_eshop.opening_hours.timezone', $config['opening_hours']['timezone'] ?? 'Europe/Prague');
 
         $builder->setParameter(
             'greendot_eshop.payment.default_gateway',
