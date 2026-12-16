@@ -68,7 +68,13 @@ class CategoryController extends AbstractController
     {
         $currencyManager->set($currency);
 
-        return $this->redirect($request->headers->get('referer'));
+        // Bots and privacy settings omit the Referer; one from another site would make this an open redirect
+        $referer = $request->headers->get('referer');
+        if ($referer === null || parse_url($referer, PHP_URL_HOST) !== $request->getHost()) {
+            return $this->redirectToRoute('web_homepage');
+        }
+
+        return $this->redirect($referer);
     }
 
     #[CustomApiEndpoint]
