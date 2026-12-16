@@ -56,6 +56,17 @@ class OpeningHoursShortCodeTest extends TestCase
         self::assertStringNotContainsString('08:00', $html);
     }
 
+    public function testLeadingZeroInTheIdDoesNotFallBackToTheCurrentCategory(): void
+    {
+        $this->categories[45] = $this->category('', $this->view([1 => new Day([new TimeRange('09:15', '13:00')])]));
+        $page = $this->category('@@OPENING-HOURS:045@@', $this->view([1 => new Day([new TimeRange('08:00', '16:00')])]));
+
+        $html = $this->render($page);
+
+        self::assertStringContainsString('09:15', $html);
+        self::assertStringNotContainsString('08:00', $html);
+    }
+
     public function testRendersNothingForUnknownOrInactiveCategory(): void
     {
         $this->categories[46] = $this->category('', $this->view([1 => new Day([new TimeRange('08:00', '16:00')])]))->setIsActive(false);

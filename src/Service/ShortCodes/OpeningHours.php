@@ -20,7 +20,8 @@ class OpeningHours extends ShortCodeBase implements ShortCodeInterface
 
     function regex(): string
     {
-        return '/@@OPENING-HOURS(?::(\d+))?@@/';
+        // leading zeros stay out of the group: json_decode('045') in ShortCodeBase would give null
+        return '/@@OPENING-HOURS(?::0*(\d+))?@@/';
     }
 
     function supportedFields(): array
