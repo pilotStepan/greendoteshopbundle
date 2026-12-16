@@ -53,6 +53,10 @@ class CategoryType
     #[ORM\Column(length: 255)]
     private ?string $controllerName = null;
 
+    /** Turns on opening hours in the CMS for categories of this type. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $hasOpeningHours = false;
+
     public function __construct()
     {
         $this->Categories = new ArrayCollection();
@@ -148,6 +152,18 @@ class CategoryType
     public function setControllerName(string $controllerName): static
     {
         $this->controllerName = $controllerName;
+
+        return $this;
+    }
+
+    public function getHasOpeningHours(): bool
+    {
+        return $this->hasOpeningHours;
+    }
+
+    public function setHasOpeningHours(bool $hasOpeningHours): self
+    {
+        $this->hasOpeningHours = $hasOpeningHours;
 
         return $this;
     }
