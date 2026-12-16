@@ -1,0 +1,44 @@
+{#
+    Skeleton without styling. Override it in the project: templates/bundles/GreendotEshopBundle/opening_hours/default.html.twig
+    Params: category, hours (Greendot\EshopBundle\Service\OpeningHours\OpeningHoursView)
+#}
+{% macro day(day) %}
+    {% for range in day.ranges %}
+        <span class="opening-hours__range{{ range.closed ? ' opening-hours__range--closed' }}">
+            {{ range.from }} - {{ range.to }}
+            {% if range.closed %}{{ 'Zavřeno'|trans }}{% endif %}
+            {% if range.note %}<small class="opening-hours__note">{{ range.note }}</small>{% endif %}
+        </span>
+    {% endfor %}
+    {% if day.isClosed %}
+        <span class="opening-hours__closed">{{ 'Zavřeno'|trans }}</span>
+    {% endif %}
+    {% if day.note %}<small class="opening-hours__note">{{ day.note }}</small>{% endif %}
+{% endmacro %}
+
+{% set weekdays = {1: 'Po', 2: 'Út', 3: 'St', 4: 'Čt', 5: 'Pá', 6: 'So', 7: 'Ne'} %}
+<div class="opening-hours">
+    <dl class="opening-hours__week">
+        {% for weekday, day in hours.usualWeek %}
+            <dt>{{ weekdays[weekday]|trans }}</dt>
+            <dd>{{ _self.day(day) }}</dd>
+        {% endfor %}
+    </dl>
+    {% if hours.usualNote %}
+        <p class="opening-hours__note">{{ hours.usualNote }}</p>
+    {% endif %}
+    {% set upcoming = hours.upcoming(30) %}
+    {% if upcoming %}
+        <ul class="opening-hours__exceptions">
+            {% for exception in upcoming %}
+                {% set from = exception.from|date('j. n. Y') %}
+                {% set to = exception.to|date('j. n. Y') %}
+                <li>
+                    <strong>{{ exception.name }}</strong>
+                    {{ from }}{{ to != from ? ' - ' ~ to }}
+                    {{ _self.day(exception.day) }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

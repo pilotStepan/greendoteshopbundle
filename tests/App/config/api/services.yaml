@@ -106,6 +106,7 @@ services:
             - '../../../../src/Service/WishlistService.php'
             - '../../../../src/Service/Imports'
             - '../../../../src/Service/ShortCodes/WithdrawalForm.php'
+            - '../../../../src/Service/ShortCodes/OpeningHours.php'
 
     Greendot\EshopBundle\StateProcessor\:
         resource: '../../../../src/StateProcessor/*'

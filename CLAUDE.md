@@ -187,6 +187,10 @@ service. It runs the tools directly, not through the Docker-based `composer test
   async parcel creation and delivery-status updates go through Messenger messages/handlers in
   `src/Parcel/Message(Handler)`. Which carriers are active per tenant is config-driven
   (`greendot_eshop.parcel.*`).
+- **Opening hours**: usual hours, planned changes and exceptions per category, rendered by the `opening_hours()` Twig
+  function and the `@@OPENING-HOURS@@` short code. `src/OpeningHours` is the calculation without framework or database; the
+  CMS has its own implementation, so copy `tests/OpeningHours/cases.json` there whenever it changes. See
+  `docs/opening-hours.md`.
 - **Structured data (schema.org)**: `src/Schema` — `SchemaRegistry` dispatches to
   `SchemaProviderInterface` implementations per subject (`CatalogProductSchemaProvider`,
   `CatalogCategorySchemaProvider`, `ArticleSchemaProvider`, `FaqSchemaProvider`,
