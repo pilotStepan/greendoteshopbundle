@@ -2,12 +2,16 @@
 
 namespace Greendot\EshopBundle\Validator\Constraints;
 
+use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Entity\Project\Voucher;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 use Symfony\Component\Validator\ConstraintValidator;
 use Greendot\EshopBundle\Workflow\PurchaseWorkflowContract as PWC;
 
+/**
+ * Reports one violation, the first reason the voucher can't go on the purchase, so the customer reads why.
+ */
 final class VoucherAssignableToPurchaseValidator extends ConstraintValidator
 {
     public function validate(mixed $value, Constraint $constraint): void
@@ -18,28 +22,36 @@ final class VoucherAssignableToPurchaseValidator extends ConstraintValidator
 
         if (null === $value) return;
 
+        if (!$value instanceof Purchase) {
+            throw new UnexpectedTypeException($value, Purchase::class);
+        }
+
         /** @var Voucher $voucher */
         $voucher = $this->context->getObject();
 
-        // Check if the voucher is already used in another purchase
         if ($voucher->getPurchaseUsed() !== null && $voucher->getPurchaseUsed() !== $value) {
-            $this->context->buildViolation($constraint->message)->addViolation();
+            $this->context->buildViolation($constraint->usedElsewhereMessage)->addViolation();
             return;
         }
 
-        // Check if the voucher is expired
-        $now = new \DateTimeImmutable();
+        if ($voucher->getState() === 'used') {
+            $this->context->buildViolation($constraint->usedMessage)->addViolation();
+            return;
+        }
+
         $expiry = $voucher->getDateUntil();
-        if ($expiry !== null && $now > $expiry) {
-            $this->context->buildViolation($constraint->message)->addViolation();
+        if ($expiry !== null && $voucher->isExpiredAt(new \DateTimeImmutable())) {
+            $this->context->buildViolation($constraint->expiredMessage)
+                ->setParameter('{{ date }}', $expiry->format('j. n. Y'))
+                ->addViolation();
+            return;
         }
 
-        // Check if the voucher is not paid
         if ($voucher->getState() !== 'paid') {
-            $this->context->buildViolation($constraint->message)->addViolation();
+            $this->context->buildViolation($constraint->notPaidMessage)->addViolation();
+            return;
         }
 
-        // Check if the purchase is not in cart state
         if (!$value->hasPlace(PWC::S_CART->value)) {
             $this->context->buildViolation($constraint->message)->addViolation();
         }

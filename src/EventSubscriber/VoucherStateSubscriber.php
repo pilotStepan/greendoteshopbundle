@@ -31,7 +31,8 @@ readonly class VoucherStateSubscriber implements EventSubscriberInterface
         $this->entityManager->wrapInTransaction(function() use ($voucher) {
             $dateIssued = new \DateTime();
             $voucher->setDateIssued($dateIssued);
-            $voucher->setDateUntil((clone $dateIssued)->modify('+12 months'));
+            // Valid through the whole printed day, see Voucher::isExpiredAt()
+            $voucher->setDateUntil((clone $dateIssued)->modify('+12 months')->setTime(23, 59, 59));
         });
     }
 
@@ -40,8 +41,9 @@ readonly class VoucherStateSubscriber implements EventSubscriberInterface
         /** @var  Voucher $voucher */
         $voucher = $event->getSubject();
 
-        if ($voucher->getDateUntil() && new \DateTime() > $voucher->getDateUntil()) {
-            $event->setBlocked(true, "Platnost voucheru vypršela: " . $voucher->getHash());
+        $expiry = $voucher->getDateUntil();
+        if ($expiry !== null && $voucher->isExpiredAt(new \DateTimeImmutable())) {
+            $event->setBlocked(true, sprintf('Platnost poukazu %s skončila %s.', $voucher->getHash(), $expiry->format('j. n. Y')));
         }
     }
 }

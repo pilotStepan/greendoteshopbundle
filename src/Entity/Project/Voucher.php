@@ -227,6 +227,19 @@ class Voucher
         return $this;
     }
 
+    /**
+     * The expiry is a calendar day, the one printed on the voucher: it stays valid through the whole of
+     * that day, whatever time of day date_until holds.
+     */
+    public function isExpiredAt(\DateTimeInterface $at): bool
+    {
+        if ($this->date_until === null) {
+            return false;
+        }
+
+        return $at->format('Y-m-d') > $this->date_until->format('Y-m-d');
+    }
+
     public function getNote(): ?string
     {
         return $this->note;
