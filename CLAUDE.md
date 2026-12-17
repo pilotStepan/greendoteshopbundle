@@ -173,6 +173,12 @@ service. It runs the tools directly, not through the Docker-based `composer test
   (`product_item:read`, `product_list:read`, `purchase:read`, etc.) are referenced from both entities and
   operation `normalizationContext`/`denormalizationContext`; when adding a field, decide which existing
   group(s) it belongs to rather than inventing a parallel one.
+- Pricing a purchase must not query per line. `ProductVariantPriceFactory` loads the prices of all its lines at once
+  (`PriceRepository::rememberPrices()`), and the price, handling price and product link lookups answer repeated
+  questions from memory until a flush, `clear()` or service reset (`RememberedPricesListener`). After changing prices
+  with raw SQL in the same process, call `reset()` on the repository.
+- `PurchaseLinesLoader` loads what `purchase:read` shows of the lines. A new lazy relation there belongs in it;
+  `PurchaseSessionLinesTest` fails when a longer cart costs more queries.
 - `Purchase` sits close to API Platform's `eager_loading.max_joins` limit. A new relation in `purchase:read`,
   on `Purchase` or on an entity embedded in it, can make `GET /purchases/{id}` return a 500 ("total number of
   joined relations has exceeded the specified maximum"). Mark such relations

@@ -10,6 +10,7 @@ use Greendot\EshopBundle\Entity\Project\Purchase;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Greendot\EshopBundle\Repository\Project\PurchaseRepository;
 use Greendot\EshopBundle\Service\Price\CalculatedPricesService;
+use Greendot\EshopBundle\Service\PurchaseLinesLoader;
 
 readonly class PurchaseStateProvider implements ProviderInterface
 {
@@ -17,6 +18,7 @@ readonly class PurchaseStateProvider implements ProviderInterface
         private PurchaseRepository      $purchaseRepository,
         private ManagePurchase          $managePurchase,
         private CalculatedPricesService $calculatedPricesService,
+        private PurchaseLinesLoader     $purchaseLinesLoader,
     ) {}
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): Purchase
@@ -26,6 +28,7 @@ readonly class PurchaseStateProvider implements ProviderInterface
             throw new HttpException(Response::HTTP_NO_CONTENT, 'No purchase in session');
         }
 
+        $this->purchaseLinesLoader->load($purchase);
         $this->managePurchase->preparePrices($purchase);
         $this->calculatedPricesService->makeCalculatedPricesForPurchaseWithVariants($purchase);
         return $purchase;

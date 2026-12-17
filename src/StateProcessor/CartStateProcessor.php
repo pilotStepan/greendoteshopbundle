@@ -8,6 +8,7 @@ use Greendot\EshopBundle\AdClick\AdClickTracker;
 use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Service\ManagePurchase;
 use Greendot\EshopBundle\Service\Price\CalculatedPricesService;
+use Greendot\EshopBundle\Service\PurchaseLinesLoader;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -23,6 +24,7 @@ class CartStateProcessor implements ProcessorInterface
         private ManagePurchase          $managePurchase,
         private CalculatedPricesService $calculatedPricesService,
         private AdClickTracker          $adClickTracker,
+        private PurchaseLinesLoader     $purchaseLinesLoader,
     ) {}
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Purchase
@@ -61,6 +63,7 @@ class CartStateProcessor implements ProcessorInterface
         }
 
         // Recalculate prices after persisting so the response reflects the updated Transportation/PaymentType.
+        $this->purchaseLinesLoader->load($persisted);
         $this->managePurchase->preparePrices($persisted);
         $this->calculatedPricesService->makeCalculatedPricesForPurchaseWithVariants($persisted);
 
