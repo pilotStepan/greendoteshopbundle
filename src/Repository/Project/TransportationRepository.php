@@ -49,4 +49,34 @@ class TransportationRepository extends ServiceEntityRepository
 
         return $qb->getQuery()->getOneOrNullResult();
     }
+
+    /**
+     * Without loading the payment types, because PaymentTypeEventListener prices the cart for each one.
+     *
+     * @param list<int> $transportationIds
+     *
+     * @return array<int, list<int>> transportation id => payment type ids; only transportations that have some
+     */
+    public function findPaymentTypeIds(array $transportationIds): array
+    {
+        if ($transportationIds === []) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('t')
+            ->select('t.id AS transportationId', 'p.id AS paymentTypeId')
+            ->innerJoin('t.paymentTypes', 'p')
+            ->andWhere('t.id IN (:ids)')
+            ->setParameter('ids', $transportationIds)
+            ->orderBy('p.id', 'ASC')
+            ->getQuery()
+            ->getScalarResult();
+
+        $paymentTypeIds = [];
+        foreach ($rows as $row) {
+            $paymentTypeIds[(int) $row['transportationId']][] = (int) $row['paymentTypeId'];
+        }
+
+        return $paymentTypeIds;
+    }
 }
