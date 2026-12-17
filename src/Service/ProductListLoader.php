@@ -27,8 +27,20 @@ final readonly class ProductListLoader
     public function load(callable $find): array
     {
         $products = $this->batchLoader->findProducts($find);
+        $this->loadDetails($products);
+
+        return $products;
+    }
+
+    /**
+     * Like load(), for products that are already loaded.
+     *
+     * @param list<Product> $products
+     */
+    public function loadDetails(array $products): void
+    {
         if ($products === []) {
-            return [];
+            return;
         }
 
         $this->batchLoader->loadCollection(Product::class, $products, 'productVariants');
@@ -50,7 +62,5 @@ final readonly class ProductListLoader
             array_map(static fn (ProductVariant $variant) => $variant->getId(), $variants),
             new \DateTime(),
         );
-
-        return $products;
     }
 }

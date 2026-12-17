@@ -116,6 +116,9 @@ services:
     Greendot\EshopBundle\Service\ProductListLoader:
         public: true
 
+    Greendot\EshopBundle\Service\ProductPageLoader:
+        public: true
+
     Greendot\EshopBundle\StateProcessor\:
         resource: '../../../../src/StateProcessor/*'
         exclude:

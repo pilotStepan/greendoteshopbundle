@@ -23,6 +23,7 @@ use Greendot\EshopBundle\Service\GoogleAnalytics;
 use Greendot\EshopBundle\Service\ManagePurchase;
 use Greendot\EshopBundle\Service\Price\CalculatedPricesService;
 use Greendot\EshopBundle\Service\ProductInfoGetter;
+use Greendot\EshopBundle\Service\ProductPageLoader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -77,8 +78,10 @@ class ProductController extends AbstractController
     }
     #[TranslatableRoute(class: Product::class, property: 'slug')]
     #[Route('/{slug}-p', name: 'shop_product', requirements: ['slug' => '[A-Za-z0-9\-]+'], options: ['expose' => true], priority: 20)]
-    public function index(Product $product): Response
+    public function index(Product $product, ProductPageLoader $productPageLoader): Response
     {
+        $productPageLoader->load($product);
+
         $template = 'shop/product/index.html.twig';
         if ($product->getProductViewType()?->getTemplate()){
             $template = $product->getProductViewType()->getTemplate();
