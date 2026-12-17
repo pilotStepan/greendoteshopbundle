@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Greendot\EshopBundle\Entity\Project\TransportationGroup;
+use Greendot\EshopBundle\Repository\Project\TransportationRepository;
 use Greendot\EshopBundle\Service\Price\CalculatedPricesService;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -21,6 +22,7 @@ class TransportationGroupPrices implements ProviderInterface
         #[Autowire(service: ItemProvider::class)]
         private ProviderInterface $itemProvider,
         private readonly CalculatedPricesService $calculatedPricesService,
+        private readonly TransportationRepository $transportationRepository,
     ){}
 
     /**
@@ -31,26 +33,36 @@ class TransportationGroupPrices implements ProviderInterface
         if ($operation instanceof Get){
             $item = $this->itemProvider->provide($operation, $uriVariables, $context);
             if ($item instanceof TransportationGroup) {
-                $this->calculateForItem($item);
+                $this->calculateForItems([$item]);
             }
             return $item;
         }
         elseif ($operation instanceof GetCollection){
             $collection = $this->collectionProvider->provide($operation, $uriVariables, $context);
-            foreach ($collection as $item){
-                $this->calculateForItem($item);
-            }
+            $this->calculateForItems($collection);
             return $collection;
         }
         throw new \Exception('Unsuported operation');
     }
 
-    private function calculateForItem(TransportationGroup $transportationGroup): void
+    /**
+     * @param iterable<TransportationGroup> $transportationGroups
+     */
+    private function calculateForItems(iterable $transportationGroups): void
     {
-        foreach ($transportationGroup->getTransportations() as $transportation){
-            $this->calculatedPricesService->makeCalculatedPricesService(
-                service: $transportation
-            );
+        $transportations = [];
+        foreach ($transportationGroups as $transportationGroup){
+            foreach ($transportationGroup->getTransportations() as $transportation){
+                $this->calculatedPricesService->makeCalculatedPricesService(
+                    service: $transportation
+                );
+                $transportations[$transportation->getId()] = $transportation;
+            }
+        }
+
+        $paymentTypeIds = $this->transportationRepository->findPaymentTypeIds(array_keys($transportations));
+        foreach ($transportations as $id => $transportation){
+            $transportation->setPaymentTypeIds($paymentTypeIds[$id] ?? []);
         }
     }
 }

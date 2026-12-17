@@ -12,6 +12,7 @@ use Greendot\EshopBundle\Repository\Project\ProductRepository;
 use Greendot\EshopBundle\Schema\Context\ItemListSchemaContext;
 use Greendot\EshopBundle\Entity\Project\Product as ProductEntity;
 use Greendot\EshopBundle\Schema\UnsupportedSchemaSubjectException;
+use Greendot\EshopBundle\Service\ProductListLoader;
 
 
 class CatalogCategorySchemaProvider implements SchemaProviderInterface
@@ -24,6 +25,7 @@ class CatalogCategorySchemaProvider implements SchemaProviderInterface
     public function __construct(
         private readonly ProductRepository    $productRepository,
         private readonly ProductSchemaBuilder $productSchemaBuilder,
+        private readonly ?ProductListLoader   $productListLoader = null, // null in shops whose subclass passes two arguments
     ) {}
 
     public function supports(mixed $object): bool
@@ -44,7 +46,10 @@ class CatalogCategorySchemaProvider implements SchemaProviderInterface
         $offset = $object->getOffset();
         $limit = $object->itemsPerPage;
 
-        $products = $this->productRepository->findCategoryProductsOrdered($category, $limit, $offset);
+        $find = fn () => $this->productRepository->findCategoryProductsOrdered($category, $limit, $offset);
+        $products = $this->productListLoader?->load($find) ?? $find();
+        // Without a slug (e.g. an empty translation) there is no product page to link to
+        $products = array_values(array_filter($products, static fn (ProductEntity $product) => (string) $product->getSlug() !== ''));
 
         $elements = array_map(
             fn($p, $index) => $this->mapToListItem($p, $offset + $index + 1),

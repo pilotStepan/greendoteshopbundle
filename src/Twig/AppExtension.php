@@ -33,6 +33,7 @@ use Greendot\EshopBundle\Enum\VatCalculationType;
 use Greendot\EshopBundle\Service\GoogleAnalytics;
 use Greendot\EshopBundle\Service\ManageWorkflows;
 use Greendot\EshopBundle\Service\PriceCalculator;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Greendot\EshopBundle\Service\ProductInfoGetter;
 use Greendot\EshopBundle\Service\CategoryInfoGetter;
@@ -53,6 +54,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class AppExtension extends AbstractExtension
 {
+    /** @var ?\WeakMap<Request, array<string, string>> */
+    private ?\WeakMap $localeMenus = null;
+
     public function __construct(
         private readonly ProductRepository          $productRepository,
         private readonly PriceCalculator            $priceCalculator,
@@ -158,7 +162,25 @@ class AppExtension extends AbstractExtension
         ];
     }
 
+    /**
+     * Pages show the language links several times (desktop and mobile menu), so they are remembered per request.
+     *
+     * @return array<string, string> locale => url
+     */
     public function localeMenu(): array
+    {
+        $request = $this->requestStack->getCurrentRequest();
+        if ($request === null) {
+            return $this->buildLocaleMenu();
+        }
+
+        $this->localeMenus ??= new \WeakMap();
+
+        return $this->localeMenus[$request] ??= $this->buildLocaleMenu();
+    }
+
+    /** @return array<string, string> */
+    private function buildLocaleMenu(): array
     {
         $availableLocales = $this->parameterBag->get('app.available.locales');
         $paths = [];

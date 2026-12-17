@@ -180,6 +180,11 @@ class PurchaseProductVariant
     {
         $productVariant = $this->getProductVariant();
 
+        // Deactivated while it was in the cart. Shops that don't use the flag leave it null.
+        if ($productVariant->isIsActive() === false || $productVariant->getProduct()?->getIsActive() === false) {
+            return false;
+        }
+
         $availability = $productVariant->getAvailability();
         if (!$availability) {
             // If no availability is set, consider the product variant as available

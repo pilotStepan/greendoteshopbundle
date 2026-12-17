@@ -2,6 +2,7 @@
 
 namespace Greendot\EshopBundle\Repository\Project;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Greendot\EshopBundle\Entity\Project\Price;
@@ -9,13 +10,13 @@ use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Entity\Project\ProductVariant;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\ORM\QueryBuilder;
 use Greendot\EshopBundle\Entity\Project\Category;
 use Greendot\EshopBundle\Entity\Project\Event;
 use Greendot\EshopBundle\Enum\DiscountAmountType;
 use Greendot\EshopBundle\Enum\DiscountCalculationType;
 use Greendot\EshopBundle\Enum\VatCalculationType;
+use Symfony\Contracts\Service\ResetInterface;
 
 
 /**
@@ -26,8 +27,11 @@ use Greendot\EshopBundle\Enum\VatCalculationType;
  * @method Price[]    findAll()
  * @method Price[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class PriceRepository extends ServiceEntityRepository
+class PriceRepository extends ServiceEntityRepository implements ResetInterface
 {
+    /** @var array<string, array<int, list<Price>>> second => variant id => its prices valid at that second */
+    private array $rememberedPrices = [];
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Price::class);
@@ -51,6 +55,57 @@ class PriceRepository extends ServiceEntityRepository
         }
     }
 
+    /**
+     * Loads the variants' prices at once, so that findPricesByDateAndProductVariantNew(), getMinimalAmount() and
+     * getUniqueMinimalAmounts() do not query them again for the same second. RememberedPricesListener forgets them whenever prices may have changed.
+     *
+     * @param int[] $productVariantIds
+     */
+    public function rememberPrices(array $productVariantIds, \DateTimeInterface $date): void
+    {
+        $second = $date->format('Y-m-d H:i:s');
+        $missingIds = array_values(array_filter(
+            $productVariantIds,
+            fn (int $id) => !isset($this->rememberedPrices[$second][$id]),
+        ));
+        if ($missingIds === []) {
+            return;
+        }
+
+        // The purchase line is the inverse side of a one-to-one, so Doctrine would otherwise query it for every price
+        $prices = $this->createQueryBuilder('p')
+            ->addSelect('line')
+            ->leftJoin('p.purchaseProductVariant', 'line')
+            ->andWhere('p.productVariant IN (:ids)')
+            ->setParameter('ids', $missingIds)
+            ->andWhere('p.validFrom <= :date')
+            ->andWhere('p.validUntil >= :date OR p.validUntil IS NULL')
+            ->setParameter('date', $second)
+            ->orderBy('p.minimalAmount', 'DESC')
+            ->addOrderBy('p.price', 'ASC')
+            ->addOrderBy('p.discount', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        $this->rememberedPrices[$second] = array_fill_keys($missingIds, []) + ($this->rememberedPrices[$second] ?? []);
+        foreach ($prices as $price) {
+            $this->rememberedPrices[$second][$price->getProductVariant()->getId()][] = $price;
+        }
+    }
+
+    public function reset(): void
+    {
+        $this->rememberedPrices = [];
+    }
+
+    /**
+     * @return list<Price>|null null when rememberPrices() was not called for the variant and second
+     */
+    private function recallPrices(ProductVariant $productVariant, \DateTimeInterface $date): ?array
+    {
+        return $this->rememberedPrices[$date->format('Y-m-d H:i:s')][$productVariant->getId()] ?? null;
+    }
+
     public function findCheapestPriceForProduct(Product $product): ?Price
     {
         return $this->createQueryBuilder('p')
@@ -70,47 +125,53 @@ class PriceRepository extends ServiceEntityRepository
     }
 
 
-public function findCheapestPricesForProducts(array $productIds): array
-{
-    if (empty($productIds)) return [];
+    /**
+     * @param array<int|string> $productIds
+     *
+     * @return array<int, Price> product id => its cheapest price, for products that have one
+     */
+    public function findCheapestPricesForProducts(array $productIds): array
+    {
+        if (empty($productIds)) return [];
 
-    // 1. Create a ResultSetMapping to turn raw SQL into Price entities
-    $rsm = new ResultSetMappingBuilder($this->getEntityManager());
-    $rsm->addRootEntityFromClassMetadata(Price::class, 'p');
+        $cheapest = $this->getEntityManager()->getConnection()->executeQuery(
+            'SELECT ranked.id, ranked.product_id FROM (
+                SELECT p.id, pv.product_id,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pv.product_id
+                        ORDER BY p.minimal_amount ASC, (p.price * (1 - COALESCE(p.discount, 0)) * (1 + COALESCE(p.vat, 0))) ASC
+                    ) AS price_rank
+                FROM price p
+                JOIN product_variant pv ON p.product_variant_id = pv.id
+                WHERE pv.product_id IN (:productIds)
+                  AND pv.is_active = 1
+                  AND p.valid_from <= :now
+                  AND (p.valid_until IS NULL OR p.valid_until > :now)
+            ) ranked
+            WHERE ranked.price_rank = 1',
+            ['productIds' => array_values($productIds), 'now' => (new \DateTime())->format('Y-m-d H:i:s')],
+            ['productIds' => ArrayParameterType::INTEGER],
+        )->fetchAllKeyValue();
+        if ($cheapest === []) {
+            return [];
+        }
 
-    // 2. The SQL with a Window Function (ROW_NUMBER)
-    $sql = "
-        SELECT p_ordered.* FROM (
-            SELECT p.*, 
-                (p.price * (1 - COALESCE(p.discount, 0)) * (1 + COALESCE(p.vat, 0))) as calculated_price,
-                ROW_NUMBER() OVER (
-                    PARTITION BY pv.product_id 
-                    ORDER BY  p.minimal_amount ASC, (p.price * (1 - COALESCE(p.discount, 0)) * (1 + COALESCE(p.vat, 0))) ASC
-                ) as price_rank
-            FROM price p
-            JOIN product_variant pv ON p.product_variant_id = pv.id
-            WHERE pv.product_id IN (:productIds)
-              AND pv.is_active = 1
-              AND p.valid_from <= :now
-              AND (p.valid_until IS NULL OR p.valid_until > :now)
-        ) p_ordered
-        WHERE p_ordered.price_rank = 1
-    ";
+        // The purchase line is the inverse side of a one-to-one, so Doctrine would otherwise query it for every price
+        $prices = $this->createQueryBuilder('p')
+            ->addSelect('line')
+            ->leftJoin('p.purchaseProductVariant', 'line')
+            ->andWhere('p.id IN (:ids)')
+            ->setParameter('ids', array_keys($cheapest))
+            ->getQuery()
+            ->getResult();
 
-    $query = $this->getEntityManager()->createNativeQuery($sql, $rsm);
-    $query->setParameter('productIds', $productIds);
-    $query->setParameter('now', new \DateTime());
+        $pricesByProduct = [];
+        foreach ($prices as $price) {
+            $pricesByProduct[(int) $cheapest[$price->getId()]] = $price;
+        }
 
-    $results = $query->getResult();
-
-    // 3. Map into a dictionary [productId => PriceEntity] for easy access
-    $cheapestMap = [];
-    foreach ($results as $price) {
-        $cheapestMap[$price->getProductVariant()->getProduct()->getId()] = $price;
+        return $pricesByProduct;
     }
-
-    return $cheapestMap;
-}
 
     public function findPricesByDateAndProductVariant(ProductVariant $productVariant, \DateTime $date, ?int $minimalAmount = 1, int|null $vat = null): array
     {
@@ -142,6 +203,15 @@ public function findCheapestPricesForProducts(array $productIds): array
 
     public function findPricesByDateAndProductVariantNew(ProductVariant $productVariant, \DateTime $date, ?int $minimalAmount = 1, int|null $vat = null): array
     {
+        $remembered = $this->recallPrices($productVariant, $date);
+        if ($remembered !== null) {
+            return $this->groupByMinimalAmount(array_filter(
+                $remembered,
+                static fn (Price $price) => (!$minimalAmount || $minimalAmount < 0 || $price->getMinimalAmount() <= $minimalAmount)
+                    && (!$vat || $price->getVat() === $vat),
+            ));
+        }
+
         $qb = $this->createQueryBuilder('p');
         $qb
             ->andWhere('p.productVariant = :productVariant')
@@ -169,7 +239,16 @@ public function findCheapestPricesForProducts(array $productIds): array
                 ->setParameter('vat', $vat);
         }
 
-        $prices = $qb->getQuery()->getResult();
+        return $this->groupByMinimalAmount($qb->getQuery()->getResult());
+    }
+
+    /**
+     * @param iterable<Price> $prices
+     *
+     * @return array<int, array{price?: Price, discounted?: Price}> the first regular and discounted price per amount
+     */
+    private function groupByMinimalAmount(iterable $prices): array
+    {
         $result = [];
 
         // Iterate through the original array and save only entities with unique minimalAmount
@@ -243,6 +322,13 @@ public function findCheapestPricesForProducts(array $productIds): array
 
     public function getMinimalAmount(ProductVariant $productVariant, \DateTime $date = new \DateTime("now")): int
     {
+        $remembered = $this->recallPrices($productVariant, $date);
+        if ($remembered !== null) {
+            $amounts = array_map(static fn (Price $price) => $price->getMinimalAmount(), $remembered);
+
+            return $amounts === [] ? 0 : (int) min($amounts);
+        }
+
         $qb = $this->createQueryBuilder('p');
         $qb
             ->andWhere('p.productVariant = :productVariant')
@@ -270,6 +356,14 @@ public function findCheapestPricesForProducts(array $productIds): array
 
     public function getUniqueMinimalAmounts(ProductVariant $productVariant, \DateTime $date = new \DateTime("now")): array
     {
+        $remembered = $this->recallPrices($productVariant, $date);
+        if ($remembered !== null) {
+            $amounts = array_unique(array_map(static fn (Price $price) => (int) $price->getMinimalAmount(), $remembered));
+            sort($amounts);
+
+            return $amounts;
+        }
+
         $qb = $this->createQueryBuilder('p');
         $uniqueMinimalAmounts = $qb
             ->select('DISTINCT p.minimalAmount')

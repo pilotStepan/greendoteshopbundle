@@ -155,7 +155,9 @@ service. It runs the tools directly, not through the Docker-based `composer test
 - An issued purchase's references stay loadable after the catalog hides them (disabled transportation or payment
   type, inactive product or variant, soft-deleted currency). Doctrine SQL filters also apply to lazy loads, so
   `IssuedPurchaseReferencesListener` loads the to-one references of issued purchases and their lines with only the
-  filters that hide them suspended. It covers any enabled filter without parameters, bundle or tenant, so a new
+  filters that hide them suspended. Lines get this in carts too: a product deactivated while it is in a cart must
+  still show there (`PurchaseProductVariant::isAvailable()` is false, which blocks the checkout) so that the shopper
+  can remove it. It covers any enabled filter without parameters, bundle or tenant, so a new
   visibility filter must take none. Code that reads a purchase doesn't need to disable filters for this.
 
 ### API Platform layer
@@ -173,6 +175,17 @@ service. It runs the tools directly, not through the Docker-based `composer test
   (`product_item:read`, `product_list:read`, `purchase:read`, etc.) are referenced from both entities and
   operation `normalizationContext`/`denormalizationContext`; when adding a field, decide which existing
   group(s) it belongs to rather than inventing a parallel one.
+- Pricing a purchase must not query per line. `ProductVariantPriceFactory` loads the prices of all its lines at once
+  (`PriceRepository::rememberPrices()`), and the price, handling price and product link lookups answer repeated
+  questions from memory until a flush, `clear()` or service reset (`RememberedPricesListener`). After changing prices
+  with raw SQL in the same process, call `reset()` on the repository.
+- `PurchaseLinesLoader` loads what `purchase:read` shows of the lines. A new lazy relation there belongs in it;
+  `PurchaseSessionLinesTest` fails when a longer cart costs more queries.
+- `ProductListLoader` does the same for product lists (variants, prices, images, producers, parameters, ratings), and
+  `RelatedProductLoader` for `/productProducts/byParent/{id}`; a field added to the `product_product:read` group must be
+  loaded there too. `ProductPageLoader` does it for the product page. All build on `BatchLoader`, which also sets what the `postLoad` listeners would, and `TranslationBatch`, which loads the
+  translations of everything loaded inside a callback. In a `HintedRepositoryBase`, load lists of entities with
+  `getTranslatedResult()`; after `hintQuery()` alone the listener still queries every entity.
 - `Purchase` sits close to API Platform's `eager_loading.max_joins` limit. A new relation in `purchase:read`,
   on `Purchase` or on an entity embedded in it, can make `GET /purchases/{id}` return a 500 ("total number of
   joined relations has exceeded the specified maximum"). Mark such relations

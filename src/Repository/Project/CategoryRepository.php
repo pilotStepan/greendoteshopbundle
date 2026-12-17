@@ -63,7 +63,7 @@ class CategoryRepository extends HintedRepositoryBase
             ->setParameter('typeId', $typeId)
             ->setMaxResults($limit)
             ->getQuery();
-        return $this->hintQuery($query)->getResult();
+        return $this->getTranslatedResult($query);
     }
 
 
@@ -83,8 +83,7 @@ class CategoryRepository extends HintedRepositoryBase
         }
 
         $query = $qb->getQuery();
-        $this->hintQuery($query);
-        return $query->getResult();
+        return $this->getTranslatedResult($query);
     }
 
     /* @param string $name
@@ -104,7 +103,7 @@ class CategoryRepository extends HintedRepositoryBase
                 ->setParameter('types', array_map(fn($type) => $type?->value, $types));
         }
 
-        return $this->hintQuery($qb->getQuery())->getResult();
+        return $this->getTranslatedResult($qb->getQuery());
     }
 
     public function findCategorySiblings(int $categoryId): array
@@ -127,7 +126,7 @@ class CategoryRepository extends HintedRepositoryBase
                 'name' => $category->getName(),
                 'slug' => $category->getSlug(),
             ];
-        }, $this->hintQuery($qb->getQuery())->getResult());
+        }, $this->getTranslatedResult($qb->getQuery()));
 
         $parent = [
             'name' => $parentCategory->getName(),
@@ -161,7 +160,7 @@ class CategoryRepository extends HintedRepositoryBase
         }
 
         $query = $query->getQuery();
-        return $this->hintQuery($query)->getResult();
+        return $this->getTranslatedResult($query);
     }
 
     /**
@@ -204,7 +203,7 @@ class CategoryRepository extends HintedRepositoryBase
         }
 
         //dd($qb->getSQL());
-        return $this->hintQuery($qb->getQuery())->getResult();
+        return $this->getTranslatedResult($qb->getQuery());
     }
 
     public function findMenuCategoriesByMenuID($menu_id)
@@ -220,7 +219,7 @@ class CategoryRepository extends HintedRepositoryBase
             ->andWhere('a is NULL')
             ->orderBy('c.sequence', 'ASC')
             ->getQuery();
-        return $this->hintQuery($query)->getResult();
+        return $this->getTranslatedResult($query);
     }
 
     public function findMainMenuCategories(int $withhidden = 0)
@@ -235,8 +234,7 @@ class CategoryRepository extends HintedRepositoryBase
             $result->andWhere('c.id > 10');
         }
 
-        return $this->hintQuery($result
-            ->getQuery())->getResult();
+        return $this->getTranslatedResult($result->getQuery());
     }
 
     public function findActiveSubCategories(int $id, $filterSystem = true)
@@ -251,7 +249,7 @@ class CategoryRepository extends HintedRepositoryBase
         if ($filterSystem) {
             $result->andWhere('c.id > 10');
         }
-        return $this->hintQuery($result->getQuery())->getResult();
+        return $this->getTranslatedResult($result->getQuery());
     }
 
     public function findBlogCategoriesByLabel(Label|int $label, ?int $limit = null)
@@ -270,7 +268,7 @@ class CategoryRepository extends HintedRepositoryBase
         if ($limit) {
             $result->setMaxResults($limit);
         }
-        return $this->hintQuery($result->getQuery())->getResult();
+        return $this->getTranslatedResult($result->getQuery());
     }
 
     public function getCategoryRelatedCategoriesBothWays(int|Category $category, bool $onlyActive = true, ?int $categoryTypeID = null): array
@@ -322,7 +320,7 @@ class CategoryRepository extends HintedRepositoryBase
             $relatedQueryBuilder->andWhere('related.isActive = 1');
         }
 
-        return $this->hintQuery($relatedQueryBuilder->getQuery())->getResult();
+        return $this->getTranslatedResult($relatedQueryBuilder->getQuery());
 
     }
 
@@ -390,7 +388,7 @@ class CategoryRepository extends HintedRepositoryBase
             throw new Exception('Unknown entity type');
         }
 
-        return $this->hintQuery($qb->getQuery())->getResult();
+        return $this->getTranslatedResult($qb->getQuery());
     }
 
     public function getSubcategories(int|Category $category): array
@@ -404,7 +402,7 @@ class CategoryRepository extends HintedRepositoryBase
             ->setParameter('cat', $category)
             ->orderBy('sub_categories.sequence', 'ASC')
             ->getQuery();
-        return $this->hintQuery($query)->getResult();
+        return $this->getTranslatedResult($query);
 
     }
 
@@ -443,7 +441,7 @@ class CategoryRepository extends HintedRepositoryBase
 
         //hydrates category
         $query = $this->createQueryBuilder('c')->andWhere('c.id in (:categorie)')->setParameter('categorie', $categories)->getQuery();
-        return $this->hintQuery($query)->getResult();
+        return $this->getTranslatedResult($query);
     }
 
 
@@ -517,7 +515,7 @@ class CategoryRepository extends HintedRepositoryBase
             $qb->setMaxResults($maxResults);
         }
 
-        return $this->hintQuery($qb->getQuery())->getResult();
+        return $this->getTranslatedResult($qb->getQuery());
     }
 
     public function findHighestParentCategory(Category $category): Category

@@ -5,7 +5,9 @@ namespace Greendot\EshopBundle\Repository;
 use Gedmo\Translatable\Entity\Translation as GedmoTranslation;
 use Gedmo\Translatable\TranslatableListener;
 use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
+use Greendot\EshopBundle\Service\TranslationBatch;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -97,26 +99,35 @@ abstract class HintedRepositoryBase extends ServiceEntityRepository
 
         if ($offset) $qb->setFirstResult($offset);
 
-        $qb = $this->hintQuery($qb->getQuery());
-        return $qb->getResult();
+        return $this->getTranslatedResult($qb->getQuery());
     }
 
     final public function findAllHinted(): array
     {
-        $qb = $this->createQueryBuilder('e');
-        $qb = $this->hintQuery($qb->getQuery());
-        return $qb->getResult();
+        return $this->getTranslatedResult($this->createQueryBuilder('e')->getQuery());
     }
 
     public function findPropertyInLocale(object $entity,string $property, string $targetLocale): ?string
     {
-        $em = $this->getEntityManager();
-        $repository = $em->getRepository(GedmoTranslation::class);
+        // Not Gedmo's findTranslations(): it compares foreign_key, a VARCHAR, to a number, which reads the whole table
+        $translations = $this->getEntityManager()
+            ->createQueryBuilder()
+            ->select('t.content')
+            ->from(GedmoTranslation::class, 't')
+            ->where('t.foreignKey = :id')
+            ->andWhere('t.locale = :locale')
+            ->andWhere('t.objectClass = :class')
+            ->andWhere('t.field = :field')
+            ->andWhere('t.content IS NOT NULL')
+            ->setParameter('id', (string) $entity->getId(), ParameterType::STRING)
+            ->setParameter('locale', $targetLocale)
+            ->setParameter('class', $this->getEntityName())
+            ->setParameter('field', $property)
+            ->getQuery()
+            ->getSingleColumnResult();
 
-        $translations = $repository->findTranslations($entity);
-
-        if (isset($translations[$targetLocale][$property])) {
-            return $translations[$targetLocale][$property];
+        if ($translations !== []) {
+            return $translations[0];
         }
 
         return $this->createQueryBuilder('e')
@@ -148,6 +159,21 @@ abstract class HintedRepositoryBase extends ServiceEntityRepository
     }
 
 
+    /**
+     * Loads entities with their translations. With hintQuery() alone, TranslatableListener still queries the
+     * translations of each loaded entity again: always since ORM 3.8, before that when the parsed query is cached.
+     *
+     * @return array<mixed>
+     */
+    final protected function getTranslatedResult(Query $query): array
+    {
+        return (new TranslationBatch($this->getEntityManager()))->load(fn () => $this->hintQuery($query)->getResult());
+    }
+
+    /**
+     * Joins the translations in SQL, so that the query can also filter and sort by them and select them as scalars.
+     * To load a list of entities, use getTranslatedResult().
+     */
     final public function hintQuery(Query $query): Query
     {
         $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, IndexedTranslationWalker::class);

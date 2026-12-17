@@ -9,6 +9,7 @@ use Greendot\EshopBundle\Entity\Project\Price;
 use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Entity\Project\ProductProduct;
 use Greendot\EshopBundle\Entity\Project\ProductVariant;
+use Greendot\EshopBundle\Entity\Project\Purchase;
 use Greendot\EshopBundle\Entity\Project\PurchaseProductVariant;
 use Greendot\EshopBundle\Enum\DiscountCalculationType;
 use Greendot\EshopBundle\Enum\VatCalculationType;
@@ -69,6 +70,7 @@ class ProductVariantPriceFactory
 
         if ($purchase) {
             if ($pv->getPurchase()->isVatExempted()) $vatCalculationType = VatCalculationType::WithoutVAT;
+            $this->rememberPrices($purchase);
         }
 
         $conversionRate = $currencyOrConversionRate;
@@ -94,6 +96,24 @@ class ProductVariantPriceFactory
             $productVariantPrice->setParentProduct($parentProduct);
         }
         return $productVariantPrice;
+    }
+
+    /**
+     * The other lines of the purchase are about to be priced too, so their prices are loaded together. A line needs
+     * the prices valid now for its minimal amount and those of the pricing date for the price itself.
+     */
+    private function rememberPrices(Purchase $purchase): void
+    {
+        $variantIds = [];
+        foreach ($purchase->getProductVariants() as $line) {
+            $variantId = $line->getProductVariant()->getId();
+            if ($variantId !== null) {
+                $variantIds[$variantId] = $variantId;
+            }
+        }
+
+        $this->priceRepository->rememberPrices($variantIds, new \DateTime());
+        $this->priceRepository->rememberPrices($variantIds, $purchase->getPricingDate());
     }
 
     /**

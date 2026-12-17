@@ -9,12 +9,16 @@ use Greendot\EshopBundle\Entity\Project\PaymentType;
 use Greendot\EshopBundle\Entity\Project\Transportation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * @extends ServiceEntityRepository<HandlingPrice>
  */
-class HandlingPriceRepository extends ServiceEntityRepository
+class HandlingPriceRepository extends ServiceEntityRepository implements ResetInterface
 {
+    /** @var array<string, ?HandlingPrice> service, its id and second => price */
+    private array $rememberedPrices = [];
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly EntityManagerInterface $entityManager
@@ -23,7 +27,12 @@ class HandlingPriceRepository extends ServiceEntityRepository
         parent::__construct($registry, HandlingPrice::class);
     }
 
-    // get handling price from a specific transportation or paymentType that is valid by a date
+    /**
+     * The service's price valid at the date, by default now.
+     *
+     * Pricing a carrier or payment asks several times, so the answer is remembered for the same second, which is how
+     * the database compares the dates. RememberedPricesListener forgets it whenever prices may have changed.
+     */
     public function GetByDate(Transportation|PaymentType|AdditionalPurchaseCost $entity, ?\DateTimeInterface $dateTime = null) : ?HandlingPrice
     {
         // If date is null, make it today
@@ -36,6 +45,11 @@ class HandlingPriceRepository extends ServiceEntityRepository
             PaymentType::class => 'paymentType',
             default => throw new \LogicException(sprintf('No handling prices for %s.', get_class($entity))),
         };
+
+        $key = $type . '|' . $entity->getId() . '|' . $dateTime->format('Y-m-d H:i:s');
+        if (array_key_exists($key, $this->rememberedPrices)) {
+            return $this->rememberedPrices[$key];
+        }
 
         // Start building the query
         $qb = $this->createQueryBuilder('h');
@@ -57,8 +71,12 @@ class HandlingPriceRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
 
-        // Return result
-        return $result[0] ?? null;
+        return $this->rememberedPrices[$key] = $result[0] ?? null;
+    }
+
+    public function reset(): void
+    {
+        $this->rememberedPrices = [];
     }
 
 }

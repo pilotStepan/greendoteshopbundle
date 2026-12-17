@@ -101,6 +101,15 @@ class Transportation implements Translatable
     #[Groups(['transportation:read', 'purchase:read'])]
     private Collection $paymentTypes;
 
+    /**
+     * Ids of the payment types above, set by TransportationGroupPrices. A checkout needs them to tell whether the
+     * chosen payment type fits another carrier; the entities themselves would each price the cart when loaded.
+     *
+     * @var list<int>|null
+     */
+    #[Groups(['transportation_group:read'])]
+    private ?array $paymentTypeIds = null;
+
     #[ORM\Column(nullable: true)]
     #[Groups(['transportation:read', 'branch:read'])]
     private ?bool $isEnabled = null;
@@ -353,6 +362,24 @@ class Transportation implements Translatable
     public function removePaymentType(PaymentType $paymentType): self
     {
         $this->paymentTypes->removeElement($paymentType);
+
+        return $this;
+    }
+
+    /**
+     * @return list<int>|null null when not loaded
+     */
+    public function getPaymentTypeIds(): ?array
+    {
+        return $this->paymentTypeIds;
+    }
+
+    /**
+     * @param list<int> $paymentTypeIds
+     */
+    public function setPaymentTypeIds(array $paymentTypeIds): self
+    {
+        $this->paymentTypeIds = $paymentTypeIds;
 
         return $this;
     }

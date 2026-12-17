@@ -18,12 +18,12 @@ use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Repository\Project\ClientRepository;
 use Greendot\EshopBundle\Repository\Project\ParameterRepository;
 use Greendot\EshopBundle\Repository\Project\ProductVariantRepository;
-use Greendot\EshopBundle\Repository\Project\PurchaseProductVariantRepository;
 use Greendot\EshopBundle\Repository\Project\PurchaseRepository;
 use Greendot\EshopBundle\Service\GoogleAnalytics;
 use Greendot\EshopBundle\Service\ManagePurchase;
 use Greendot\EshopBundle\Service\Price\CalculatedPricesService;
 use Greendot\EshopBundle\Service\ProductInfoGetter;
+use Greendot\EshopBundle\Service\ProductPageLoader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -78,8 +78,10 @@ class ProductController extends AbstractController
     }
     #[TranslatableRoute(class: Product::class, property: 'slug')]
     #[Route('/{slug}-p', name: 'shop_product', requirements: ['slug' => '[A-Za-z0-9\-]+'], options: ['expose' => true], priority: 20)]
-    public function index(Product $product): Response
+    public function index(Product $product, ProductPageLoader $productPageLoader): Response
     {
+        $productPageLoader->load($product);
+
         $template = 'shop/product/index.html.twig';
         if ($product->getProductViewType()?->getTemplate()){
             $template = $product->getProductViewType()->getTemplate();
@@ -122,7 +124,6 @@ class ProductController extends AbstractController
         int $variant_id,
         int $amount,
         RequestStack $requestStack,
-        PurchaseProductVariantRepository $purchaseProductVariantRepository,
         ManagePurchase $manageOrder,
         PurchaseRepository $purchaseRepository,
         EntityManagerInterface $entityManager,
@@ -136,8 +137,9 @@ class ProductController extends AbstractController
         if ($session->has('purchase')) {
             $purchase = $purchaseRepository->find($session->get('purchase'));
 
-            $productVariant = $this->productVariantRepository->find($variant_id);
-            $purchaseProductVariant = $purchaseProductVariantRepository->findOneBy(['ProductVariant' => $productVariant, 'purchase' => $purchase]);
+            // The line first: a variant deactivated since is hidden from the repository, and must be removable
+            $purchaseProductVariant = $this->findLine($purchase, $variant_id);
+            $productVariant = $purchaseProductVariant?->getProductVariant() ?? $this->productVariantRepository->find($variant_id);
             if ($purchaseProductVariant) {
                 $purchase->removeProductVariant($purchaseProductVariant);
             }
@@ -200,7 +202,6 @@ class ProductController extends AbstractController
         $variant_id,
         $amount,
         RequestStack $requestStack,
-        PurchaseProductVariantRepository $purchaseProductVariantRepository,
         ManagePurchase $manageOrder,
         PurchaseRepository $purchaseRepository,
         EntityManagerInterface $entityManager,
@@ -215,8 +216,8 @@ class ProductController extends AbstractController
         }
 
         $wishlist = $purchaseRepository->find($session->get('wishlist'));
-        $productVariant = $this->productVariantRepository->find($variant_id);
-        $purchaseProductVariant = $purchaseProductVariantRepository->findOneBy(['ProductVariant' => $productVariant, 'purchase' => $wishlist]);
+        $purchaseProductVariant = $this->findLine($wishlist, (int) $variant_id);
+        $productVariant = $purchaseProductVariant?->getProductVariant() ?? $this->productVariantRepository->find($variant_id);
         if ($purchaseProductVariant) {
             $wishlist->removeProductVariant($purchaseProductVariant);
         }
@@ -400,5 +401,16 @@ class ProductController extends AbstractController
         ;
         $this->purchaseFlow->apply($cart, PWC::T_INIT_CART->value);
         return $cart;
+    }
+
+    private function findLine(Purchase $purchase, int $variantId): ?PurchaseProductVariant
+    {
+        foreach ($purchase->getProductVariants() as $line) {
+            if ($line->getProductVariant()->getId() === $variantId) {
+                return $line;
+            }
+        }
+
+        return null;
     }
 }

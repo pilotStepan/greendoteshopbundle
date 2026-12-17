@@ -55,8 +55,8 @@ class CatalogCategorySchemaProviderTest extends TestCase
     {
         $ctx = $this->createContext(CategoryTypeEnum::CATEGORY, categoryName: 'Phones', page: 1, itemsPerPage: 2);
 
-        $productA = $this->createMock(ProductEntity::class);
-        $productB = $this->createMock(ProductEntity::class);
+        $productA = (new ProductEntity())->setSlug('a');
+        $productB = (new ProductEntity())->setSlug('b');
 
         $this->productRepository->expects($this->once())
             ->method('findCategoryProductsOrdered')
@@ -83,7 +83,7 @@ class CatalogCategorySchemaProviderTest extends TestCase
     {
         $ctx = $this->createContext(CategoryTypeEnum::CATEGORY, page: 2, itemsPerPage: 10);
 
-        $product = $this->createMock(ProductEntity::class);
+        $product = (new ProductEntity())->setSlug('a');
         $this->productRepository->method('findCategoryProductsOrdered')
             ->with($ctx->category, 10, 10)
             ->willReturn([$product]);

@@ -44,6 +44,9 @@ services:
     Greendot\EshopBundle\ApiResource\:
         resource: '../../../../src/ApiResource/*'
 
+    Greendot\EshopBundle\Controller\Shop\ProductController:
+        tags: ['controller.service_arguments']
+
     Greendot\EshopBundle\DataFixtures\:
         resource: '../../../../src/DataFixtures/*'
 
@@ -105,6 +108,16 @@ services:
             - '../../../../src/Service/WishlistService.php'
             - '../../../../src/Service/Imports'
             - '../../../../src/Service/ShortCodes/WithdrawalForm.php'
+
+    # Nothing in the test kernel uses these, so they would be removed
+    Greendot\EshopBundle\Schema\Provider\CatalogCategorySchemaProvider:
+        public: true
+
+    Greendot\EshopBundle\Service\ProductListLoader:
+        public: true
+
+    Greendot\EshopBundle\Service\ProductPageLoader:
+        public: true
 
     Greendot\EshopBundle\StateProcessor\:
         resource: '../../../../src/StateProcessor/*'

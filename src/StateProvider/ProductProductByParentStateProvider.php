@@ -5,11 +5,11 @@ namespace Greendot\EshopBundle\StateProvider;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProviderInterface;
 use Greendot\EshopBundle\Dto\ProductVariantPriceContext;
-use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Repository\Project\ProductProductRepository;
 use Greendot\EshopBundle\Repository\Project\ProductRepository;
 use Greendot\EshopBundle\Service\CurrencyManager;
 use Greendot\EshopBundle\Service\Price\CalculatedPricesService;
+use Greendot\EshopBundle\Service\RelatedProductLoader;
 
 class ProductProductByParentStateProvider implements ProviderInterface
 {
@@ -18,7 +18,7 @@ class ProductProductByParentStateProvider implements ProviderInterface
         private ProductProductRepository    $productProductRepository,
         private ProductRepository           $productRepository,
         private CurrencyManager             $currencyManager,
-
+        private RelatedProductLoader        $relatedProductLoader,
     ) {}
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): object|array|null
@@ -27,12 +27,17 @@ class ProductProductByParentStateProvider implements ProviderInterface
         $parentProductId = $uriVariables['id'];
         $parentProduct = $this->productRepository->find($parentProductId);
         $productProducts = $this->productProductRepository->findBy(['parentProduct'=>$parentProductId]);
+        $this->relatedProductLoader->load($productProducts);
 
-        $context = new ProductVariantPriceContext(
-            currencyOrConversionRate: $this->currencyManager->get(),
-            parentProduct: $parentProduct,
-        );
+        $currency = $this->currencyManager->get();
+        $firstLinks = [];
         foreach($productProducts as $productProduct) {
+            // A product linked twice gets the discount of its first link. Given only the parent, every price would query it.
+            $link = $firstLinks[$productProduct->getChildrenProduct()->getId()] ??= $productProduct;
+            $context = new ProductVariantPriceContext(
+                currencyOrConversionRate: $currency,
+                parentProduct: $parentProduct === null ? null : $link,
+            );
             $productProduct->setChildrenProduct( $this->calculatedPricesService->makeCalculatedPricesForProductWithVariants($productProduct->getChildrenProduct(), $context));
         }
 

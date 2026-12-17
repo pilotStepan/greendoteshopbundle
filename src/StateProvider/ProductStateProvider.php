@@ -114,7 +114,6 @@ readonly class ProductStateProvider implements ProviderInterface
             currencyOrConversionRate: $converstionRate
         );
 
-        // this is unoptimized, triggers n+1 query on purchase_product_variant assoc
         $cheapestPriceMap = $this->priceRepository->findCheapestPricesForProducts($productIds);
         $availabilityMap = $this->availabilityRepository->getAvailabilityForProductIds($productIds);
         $parametersMap = $this->parameterRepository->calculateParametersForProductIds($productIds);

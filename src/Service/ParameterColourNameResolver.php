@@ -16,6 +16,7 @@ class ParameterColourNameResolver
 {
     public function __construct(
         private readonly ColourRepository $colourRepository,
+        private readonly ?TranslationBatch $translationBatch = null,
     ) {}
 
     /**
@@ -42,7 +43,8 @@ class ParameterColourNameResolver
             return;
         }
 
-        foreach ($this->colourRepository->findBy(['hex' => array_keys($parametersByHex)]) as $colour) {
+        $find = fn (): array => $this->colourRepository->findBy(['hex' => array_keys($parametersByHex)]);
+        foreach ($this->translationBatch?->load($find) ?? $find() as $colour) {
             foreach ($parametersByHex[strtolower((string)$colour->getHex())] ?? [] as $parameter) {
                 if ($parameter->getColorName() === null) {
                     $parameter->setColorName($colour->getName());
