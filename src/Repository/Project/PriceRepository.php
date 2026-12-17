@@ -2,6 +2,7 @@
 
 namespace Greendot\EshopBundle\Repository\Project;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Greendot\EshopBundle\Entity\Project\Price;
@@ -9,7 +10,6 @@ use Greendot\EshopBundle\Entity\Project\Product;
 use Greendot\EshopBundle\Entity\Project\ProductVariant;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
-use Doctrine\ORM\Query\ResultSetMappingBuilder;
 use Doctrine\ORM\QueryBuilder;
 use Greendot\EshopBundle\Entity\Project\Category;
 use Greendot\EshopBundle\Entity\Project\Event;
@@ -125,47 +125,53 @@ class PriceRepository extends ServiceEntityRepository implements ResetInterface
     }
 
 
-public function findCheapestPricesForProducts(array $productIds): array
-{
-    if (empty($productIds)) return [];
+    /**
+     * @param array<int|string> $productIds
+     *
+     * @return array<int, Price> product id => its cheapest price, for products that have one
+     */
+    public function findCheapestPricesForProducts(array $productIds): array
+    {
+        if (empty($productIds)) return [];
 
-    // 1. Create a ResultSetMapping to turn raw SQL into Price entities
-    $rsm = new ResultSetMappingBuilder($this->getEntityManager());
-    $rsm->addRootEntityFromClassMetadata(Price::class, 'p');
+        $cheapest = $this->getEntityManager()->getConnection()->executeQuery(
+            'SELECT ranked.id, ranked.product_id FROM (
+                SELECT p.id, pv.product_id,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pv.product_id
+                        ORDER BY p.minimal_amount ASC, (p.price * (1 - COALESCE(p.discount, 0)) * (1 + COALESCE(p.vat, 0))) ASC
+                    ) AS price_rank
+                FROM price p
+                JOIN product_variant pv ON p.product_variant_id = pv.id
+                WHERE pv.product_id IN (:productIds)
+                  AND pv.is_active = 1
+                  AND p.valid_from <= :now
+                  AND (p.valid_until IS NULL OR p.valid_until > :now)
+            ) ranked
+            WHERE ranked.price_rank = 1',
+            ['productIds' => array_values($productIds), 'now' => (new \DateTime())->format('Y-m-d H:i:s')],
+            ['productIds' => ArrayParameterType::INTEGER],
+        )->fetchAllKeyValue();
+        if ($cheapest === []) {
+            return [];
+        }
 
-    // 2. The SQL with a Window Function (ROW_NUMBER)
-    $sql = "
-        SELECT p_ordered.* FROM (
-            SELECT p.*, 
-                (p.price * (1 - COALESCE(p.discount, 0)) * (1 + COALESCE(p.vat, 0))) as calculated_price,
-                ROW_NUMBER() OVER (
-                    PARTITION BY pv.product_id 
-                    ORDER BY  p.minimal_amount ASC, (p.price * (1 - COALESCE(p.discount, 0)) * (1 + COALESCE(p.vat, 0))) ASC
-                ) as price_rank
-            FROM price p
-            JOIN product_variant pv ON p.product_variant_id = pv.id
-            WHERE pv.product_id IN (:productIds)
-              AND pv.is_active = 1
-              AND p.valid_from <= :now
-              AND (p.valid_until IS NULL OR p.valid_until > :now)
-        ) p_ordered
-        WHERE p_ordered.price_rank = 1
-    ";
+        // The purchase line is the inverse side of a one-to-one, so Doctrine would otherwise query it for every price
+        $prices = $this->createQueryBuilder('p')
+            ->addSelect('line')
+            ->leftJoin('p.purchaseProductVariant', 'line')
+            ->andWhere('p.id IN (:ids)')
+            ->setParameter('ids', array_keys($cheapest))
+            ->getQuery()
+            ->getResult();
 
-    $query = $this->getEntityManager()->createNativeQuery($sql, $rsm);
-    $query->setParameter('productIds', $productIds);
-    $query->setParameter('now', new \DateTime());
+        $pricesByProduct = [];
+        foreach ($prices as $price) {
+            $pricesByProduct[(int) $cheapest[$price->getId()]] = $price;
+        }
 
-    $results = $query->getResult();
-
-    // 3. Map into a dictionary [productId => PriceEntity] for easy access
-    $cheapestMap = [];
-    foreach ($results as $price) {
-        $cheapestMap[$price->getProductVariant()->getProduct()->getId()] = $price;
+        return $pricesByProduct;
     }
-
-    return $cheapestMap;
-}
 
     public function findPricesByDateAndProductVariant(ProductVariant $productVariant, \DateTime $date, ?int $minimalAmount = 1, int|null $vat = null): array
     {
