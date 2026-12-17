@@ -5,6 +5,7 @@ namespace Greendot\EshopBundle\Repository;
 use Gedmo\Translatable\Entity\Translation as GedmoTranslation;
 use Gedmo\Translatable\TranslatableListener;
 use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
+use Greendot\EshopBundle\Service\TranslationBatch;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
@@ -97,15 +98,12 @@ abstract class HintedRepositoryBase extends ServiceEntityRepository
 
         if ($offset) $qb->setFirstResult($offset);
 
-        $qb = $this->hintQuery($qb->getQuery());
-        return $qb->getResult();
+        return $this->getTranslatedResult($qb->getQuery());
     }
 
     final public function findAllHinted(): array
     {
-        $qb = $this->createQueryBuilder('e');
-        $qb = $this->hintQuery($qb->getQuery());
-        return $qb->getResult();
+        return $this->getTranslatedResult($this->createQueryBuilder('e')->getQuery());
     }
 
     public function findPropertyInLocale(object $entity,string $property, string $targetLocale): ?string
@@ -148,6 +146,21 @@ abstract class HintedRepositoryBase extends ServiceEntityRepository
     }
 
 
+    /**
+     * Loads entities with their translations. With hintQuery() alone, TranslatableListener still queries the
+     * translations of each loaded entity again: always since ORM 3.8, before that when the parsed query is cached.
+     *
+     * @return array<mixed>
+     */
+    final protected function getTranslatedResult(Query $query): array
+    {
+        return (new TranslationBatch($this->getEntityManager()))->load(fn () => $this->hintQuery($query)->getResult());
+    }
+
+    /**
+     * Joins the translations in SQL, so that the query can also filter and sort by them and select them as scalars.
+     * To load a list of entities, use getTranslatedResult().
+     */
     final public function hintQuery(Query $query): Query
     {
         $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, IndexedTranslationWalker::class);

@@ -137,6 +137,22 @@ class CategoryProductListTest extends ApiTestCase
         self::assertSame(4.0, $reviews->getAvgRatingValueForProduct($product));
     }
 
+    public function testProductWithoutASlugIsLeftOut(): void
+    {
+        $this->addProducts(3);
+        $this->getEntityManager()->getConnection()->executeStatement(
+            "INSERT INTO ext_translations (locale, object_class, field, foreign_key, content)
+             SELECT 'sk', ?, 'slug', id, '' FROM product WHERE name = 'product-1'",
+            [Product::class],
+        );
+        $this->useLocale('sk');
+
+        $list = $this->listOf(self::getContainer()->get(CatalogCategorySchemaProvider::class));
+
+        // It has no page to link to, and generating its URL would fail the whole category page
+        self::assertSame([1, 2], array_column($list['itemListElement'], 'position'));
+    }
+
     public function testNoProducts(): void
     {
         self::assertSame([], self::getContainer()->get(ProductListLoader::class)->load(static fn () => []));

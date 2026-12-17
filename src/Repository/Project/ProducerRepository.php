@@ -54,7 +54,7 @@ class ProducerRepository extends HintedRepositoryBase
             $qb = $qb->andWhere('prod.isActive = true');
         }
         $query = $qb->getQuery();
-        return $this->hintQuery($query)->getResult();
+        return $this->getTranslatedResult($query);
 
     }
 }
