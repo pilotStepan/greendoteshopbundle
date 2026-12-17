@@ -51,6 +51,17 @@ class TranslatedResultTest extends ApiTestCase
         self::assertSame(['cs-0', 'cs-1'], $names());
     }
 
+    public function testPropertyInAnotherLocale(): void
+    {
+        $this->addSubcategories(1);
+        $repository = $this->getEntityManager()->getRepository(Category::class);
+        $category = $this->subcategories()[0];
+
+        self::assertSame('sk-0', $repository->findPropertyInLocale($category, 'name', 'sk'));
+        self::assertSame('cs-0', $repository->findPropertyInLocale($category, 'name', 'cs'), 'the default language has no translation row');
+        self::assertSame('cs-0', $repository->findPropertyInLocale($category, 'slug', 'sk'), 'a missing translation falls back');
+    }
+
     /** @return Category[] */
     private function subcategories(): array
     {

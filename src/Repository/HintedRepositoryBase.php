@@ -7,6 +7,7 @@ use Gedmo\Translatable\TranslatableListener;
 use Greendot\EshopBundle\Doctrine\IndexedTranslationWalker;
 use Greendot\EshopBundle\Service\TranslationBatch;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -108,13 +109,25 @@ abstract class HintedRepositoryBase extends ServiceEntityRepository
 
     public function findPropertyInLocale(object $entity,string $property, string $targetLocale): ?string
     {
-        $em = $this->getEntityManager();
-        $repository = $em->getRepository(GedmoTranslation::class);
+        // Not Gedmo's findTranslations(): it compares foreign_key, a VARCHAR, to a number, which reads the whole table
+        $translations = $this->getEntityManager()
+            ->createQueryBuilder()
+            ->select('t.content')
+            ->from(GedmoTranslation::class, 't')
+            ->where('t.foreignKey = :id')
+            ->andWhere('t.locale = :locale')
+            ->andWhere('t.objectClass = :class')
+            ->andWhere('t.field = :field')
+            ->andWhere('t.content IS NOT NULL')
+            ->setParameter('id', (string) $entity->getId(), ParameterType::STRING)
+            ->setParameter('locale', $targetLocale)
+            ->setParameter('class', $this->getEntityName())
+            ->setParameter('field', $property)
+            ->getQuery()
+            ->getSingleColumnResult();
 
-        $translations = $repository->findTranslations($entity);
-
-        if (isset($translations[$targetLocale][$property])) {
-            return $translations[$targetLocale][$property];
+        if ($translations !== []) {
+            return $translations[0];
         }
 
         return $this->createQueryBuilder('e')
