@@ -181,6 +181,10 @@ service. It runs the tools directly, not through the Docker-based `composer test
   with raw SQL in the same process, call `reset()` on the repository.
 - `PurchaseLinesLoader` loads what `purchase:read` shows of the lines. A new lazy relation there belongs in it;
   `PurchaseSessionLinesTest` fails when a longer cart costs more queries.
+- `ProductListLoader` does the same for product lists (variants, prices, images, producers, parameters, ratings). Both
+  build on `BatchLoader`, which also sets what the `postLoad` listeners would, and `TranslationBatch`, which loads the
+  translations of everything loaded inside a callback. Don't rely on `hintQuery()` to save translation queries: since
+  ORM 3.8 the entities it loads are queried one by one anyway.
 - `Purchase` sits close to API Platform's `eager_loading.max_joins` limit. A new relation in `purchase:read`,
   on `Purchase` or on an entity embedded in it, can make `GET /purchases/{id}` return a 500 ("total number of
   joined relations has exceeded the specified maximum"). Mark such relations
