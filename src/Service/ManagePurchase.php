@@ -163,7 +163,7 @@ readonly class ManagePurchase
 
         foreach ($purchaseProductVariants as $purchaseProductVariant) {
             $productVariant = $purchaseProductVariant->getProductVariant();
-            if ($productVariant->getAvailability()->getId() !== 1) {
+            if (!$purchaseProductVariant->isAvailable() || $productVariant->getAvailability()->getId() !== 1) {
                 return false;
             }
         }

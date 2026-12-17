@@ -12,6 +12,9 @@ use Symfony\Component\Workflow\Transition;
 use Symfony\Bundle\SecurityBundle\Security;
 use PHPUnit\Framework\MockObject\MockObject;
 use Greendot\EshopBundle\Service\DateService;
+use Greendot\EshopBundle\Entity\Project\Product;
+use Greendot\EshopBundle\Entity\Project\ProductVariant;
+use Greendot\EshopBundle\Entity\Project\PurchaseProductVariant;
 use Greendot\EshopBundle\Entity\Project\Client;
 use Greendot\EshopBundle\Entity\Project\Currency;
 use Greendot\EshopBundle\Service\ManageVoucher;
@@ -101,6 +104,16 @@ class PurchaseStateSubscriberTest extends TestCase
         $this->subscriber->onGuardReceive($event);
 
         $this->assertBlockedWithMessage($event, 'Nelze vytvořit prázdnou objednávku');
+    }
+
+    public function testGuardReceiveBlocksItemsDeactivatedWhileInTheCart(): void
+    {
+        foreach ([$this->createLine(productIsActive: false), $this->createLine(variantIsActive: false)] as $line) {
+            $event = $this->createGuardEvent($this->createPurchaseMock(productVariants: [$this->createLine(), $line]));
+            $this->subscriber->onGuardReceive($event);
+
+            $this->assertBlockedWithMessage($event, 'V košíku jsou nedostupné položky, než budete pokračovat, prosím je odeberte');
+        }
     }
 
     public function testGuardReceiveBlocksWhenNoClient(): void
@@ -347,15 +360,15 @@ class PurchaseStateSubscriberTest extends TestCase
         );
     }
 
-    private function createPurchaseProductVariantMock(): MockObject
+    private function createLine(?bool $productIsActive = true, ?bool $variantIsActive = true): PurchaseProductVariant
     {
-        $productVariant = $this->createMock(\Greendot\EshopBundle\Entity\Project\ProductVariant::class);
-        $productVariant->method('getAvailability')->willReturn(null);
+        $product = new Product();
+        if ($productIsActive !== null) {
+            $product->setIsActive($productIsActive);
+        }
 
-        $ppv = $this->createMock(\Greendot\EshopBundle\Entity\Project\PurchaseProductVariant::class);
-        $ppv->method('getProductVariant')->willReturn($productVariant);
-
-        return $ppv;
+        return (new PurchaseProductVariant())
+            ->setProductVariant((new ProductVariant())->setProduct($product)->setIsActive($variantIsActive));
     }
 
     private function createPurchaseMock(
@@ -369,7 +382,7 @@ class PurchaseStateSubscriberTest extends TestCase
     ): MockObject
     {
         if ($productVariants === null) {
-            $productVariants = [$this->createPurchaseProductVariantMock()];
+            $productVariants = [$this->createLine()];
         }
 
         if ($paymentType && $transportation) {

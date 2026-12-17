@@ -123,22 +123,6 @@ class PurchaseSessionLinesTest extends ApiTestCase
         self::assertSame($fromListener, $values());
     }
 
-    public function testHiddenProductIsLeftAsItWas(): void
-    {
-        $this->getEntityManager()->clear();
-        $productId = $this->reloadCart()->getProductVariants()->first()->getProductVariant()->getProduct()->getId();
-        $this->getEntityManager()->getConnection()->executeStatement('UPDATE product SET is_active = 0 WHERE id = ?', [$productId]);
-        $this->getEntityManager()->clear();
-
-        $cart = $this->reloadCart();
-        self::getContainer()->get(PurchaseLinesLoader::class)->load($cart);
-
-        $product = $cart->getProductVariants()->first()->getProductVariant()->getProduct();
-        self::assertSame($productId, $product->getId());
-        self::assertTrue($this->getEntityManager()->isUninitializedObject($product));
-        self::assertSame('product-1', $cart->getProductVariants()->last()->getProductVariant()->getProduct()->getName());
-    }
-
     private function queriesOf(string $method, string $uri): int
     {
         $this->getEntityManager()->clear();

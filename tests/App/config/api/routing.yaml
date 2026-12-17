@@ -1,3 +1,7 @@
 api_platform:
     resource: .
     type: api_platform
+
+product_controller:
+    resource: '../../../../src/Controller/Shop/ProductController.php'
+    type: attribute

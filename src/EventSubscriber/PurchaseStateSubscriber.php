@@ -90,8 +90,7 @@ readonly class PurchaseStateSubscriber implements EventSubscriberInterface, Purc
         }
 
         foreach ($purchase->getProductVariants() as $ppv) {
-            // pv doesn't have an availability set => it's purchasable
-            if ($ppv->getProductVariant()->getAvailability()?->getIsPurchasable() === false) {
+            if (!$ppv->isAvailable()) {
                 $event->setBlocked(true, 'V košíku jsou nedostupné položky, než budete pokračovat, prosím je odeberte');
                 return;
             }

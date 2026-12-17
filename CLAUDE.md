@@ -155,7 +155,9 @@ service. It runs the tools directly, not through the Docker-based `composer test
 - An issued purchase's references stay loadable after the catalog hides them (disabled transportation or payment
   type, inactive product or variant, soft-deleted currency). Doctrine SQL filters also apply to lazy loads, so
   `IssuedPurchaseReferencesListener` loads the to-one references of issued purchases and their lines with only the
-  filters that hide them suspended. It covers any enabled filter without parameters, bundle or tenant, so a new
+  filters that hide them suspended. Lines get this in carts too: a product deactivated while it is in a cart must
+  still show there (`PurchaseProductVariant::isAvailable()` is false, which blocks the checkout) so that the shopper
+  can remove it. It covers any enabled filter without parameters, bundle or tenant, so a new
   visibility filter must take none. Code that reads a purchase doesn't need to disable filters for this.
 
 ### API Platform layer

@@ -44,6 +44,9 @@ services:
     Greendot\EshopBundle\ApiResource\:
         resource: '../../../../src/ApiResource/*'
 
+    Greendot\EshopBundle\Controller\Shop\ProductController:
+        tags: ['controller.service_arguments']
+
     Greendot\EshopBundle\DataFixtures\:
         resource: '../../../../src/DataFixtures/*'
 
