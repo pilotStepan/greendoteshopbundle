@@ -181,8 +181,9 @@ service. It runs the tools directly, not through the Docker-based `composer test
   with raw SQL in the same process, call `reset()` on the repository.
 - `PurchaseLinesLoader` loads what `purchase:read` shows of the lines. A new lazy relation there belongs in it;
   `PurchaseSessionLinesTest` fails when a longer cart costs more queries.
-- `ProductListLoader` does the same for product lists (variants, prices, images, producers, parameters, ratings). Both
-  build on `BatchLoader`, which also sets what the `postLoad` listeners would, and `TranslationBatch`, which loads the
+- `ProductListLoader` does the same for product lists (variants, prices, images, producers, parameters, ratings), and
+  `RelatedProductLoader` for `/productProducts/byParent/{id}`; a field added to the `product_product:read` group must be
+  loaded there too. All build on `BatchLoader`, which also sets what the `postLoad` listeners would, and `TranslationBatch`, which loads the
   translations of everything loaded inside a callback. In a `HintedRepositoryBase`, load lists of entities with
   `getTranslatedResult()`; after `hintQuery()` alone the listener still queries every entity.
 - `Purchase` sits close to API Platform's `eager_loading.max_joins` limit. A new relation in `purchase:read`,

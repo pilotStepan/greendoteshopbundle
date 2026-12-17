@@ -56,8 +56,8 @@ class PriceRepository extends ServiceEntityRepository implements ResetInterface
     }
 
     /**
-     * Loads the variants' prices at once, so that findPricesByDateAndProductVariantNew() and getMinimalAmount() do not
-     * query them again for the same second. RememberedPricesListener forgets them whenever prices may have changed.
+     * Loads the variants' prices at once, so that findPricesByDateAndProductVariantNew(), getMinimalAmount() and
+     * getUniqueMinimalAmounts() do not query them again for the same second. RememberedPricesListener forgets them whenever prices may have changed.
      *
      * @param int[] $productVariantIds
      */
@@ -350,6 +350,14 @@ public function findCheapestPricesForProducts(array $productIds): array
 
     public function getUniqueMinimalAmounts(ProductVariant $productVariant, \DateTime $date = new \DateTime("now")): array
     {
+        $remembered = $this->recallPrices($productVariant, $date);
+        if ($remembered !== null) {
+            $amounts = array_unique(array_map(static fn (Price $price) => (int) $price->getMinimalAmount(), $remembered));
+            sort($amounts);
+
+            return $amounts;
+        }
+
         $qb = $this->createQueryBuilder('p');
         $uniqueMinimalAmounts = $qb
             ->select('DISTINCT p.minimalAmount')

@@ -131,8 +131,10 @@ final readonly class BatchLoader
     /**
      * @param class-string $class
      * @param list<Product>|list<ProductVariant> $owners
+     * @param ?string $itemRelation a to-one relation of the items to join, for an inverse side of a one-to-one, which
+     *                              Doctrine would otherwise query for every item
      */
-    public function loadCollection(string $class, array $owners, string $collection): void
+    public function loadCollection(string $class, array $owners, string $collection, ?string $itemRelation = null): void
     {
         $metadata = $this->entityManager->getClassMetadata($class);
         $owners = array_filter($owners, static function (object $owner) use ($metadata, $collection): bool {
@@ -144,10 +146,12 @@ final readonly class BatchLoader
             return;
         }
 
+        $selectRelation = $itemRelation === null ? '' : ', relation';
+        $joinRelation = $itemRelation === null ? '' : "LEFT JOIN item.$itemRelation relation";
         // By id, the order in which the collection loads on its own
         $this->translationBatch->load(
             fn () => $this->entityManager->createQuery(
-                "SELECT owner, item FROM $class owner LEFT JOIN owner.$collection item WHERE owner.id IN (:ids) ORDER BY item.id",
+                "SELECT owner, item $selectRelation FROM $class owner LEFT JOIN owner.$collection item $joinRelation WHERE owner.id IN (:ids) ORDER BY item.id",
             )
                 ->setParameter('ids', array_map(static fn (Product|ProductVariant $owner) => $owner->getId(), array_values($owners)))
                 ->getResult(),
