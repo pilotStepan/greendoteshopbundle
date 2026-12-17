@@ -47,7 +47,7 @@ class CartStateProcessor implements ProcessorInterface
             $data->setBranch(null);
         }
 
-        // The cart PATCH can add products, so treat it as an add-to-cart.
+        // Every cart change refreshes the clicks, like an add-to-cart.
         $this->adClickTracker->assignToPurchase($data);
 
         $persisted = $this->inner->process($data, $operation, $uriVariables, $context);

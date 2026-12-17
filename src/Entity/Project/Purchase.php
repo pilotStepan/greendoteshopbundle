@@ -87,7 +87,8 @@ use Symfony\Component\Serializer\Annotation\Groups;
         ),
         new Patch(
             uriTemplate: '/purchases/session',
-            denormalizationContext: ['groups' => ['purchase:write']],
+            // Open to anyone with a cart: not purchase:write, which is for admins and covers state, invoicing, ...
+            denormalizationContext: ['groups' => ['purchase:session:write']],
             collectDenormalizationErrors: true,
             read: true,
             provider: PurchaseStateProvider::class,
@@ -201,7 +202,7 @@ class Purchase
 
     #[ORM\ManyToOne(targetEntity: PaymentType::class, cascade: ['persist'], inversedBy: 'purchases')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
-    #[Groups(['purchase:read', 'purchase:write'])]
+    #[Groups(['purchase:read', 'purchase:write', 'purchase:session:write'])]
     private $PaymentType;
 
     #[ORM\ManyToOne(targetEntity: Currency::class)]
@@ -212,7 +213,7 @@ class Purchase
 
     #[ORM\ManyToOne(targetEntity: Transportation::class, cascade: ['persist'], inversedBy: 'purchases')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
-    #[Groups(['purchase:read', 'purchase:write'])]
+    #[Groups(['purchase:read', 'purchase:write', 'purchase:session:write'])]
     private $Transportation;
 
     #[ORM\ManyToOne(targetEntity: Client::class, inversedBy: 'purchases')]
@@ -303,7 +304,7 @@ class Purchase
     #[ORM\ManyToOne(targetEntity: ClientDiscount::class, inversedBy: 'purchases')]
     #[ORM\JoinColumn(nullable: true)]
     #[ClientDiscountAvailability]
-    #[Groups(['purchase:read', 'purchase:write'])]
+    #[Groups(['purchase:read', 'purchase:write', 'purchase:session:write'])]
     private ?ClientDiscount $clientDiscount = null;
 
     #[ORM\ManyToMany(targetEntity: Consent::class, mappedBy: 'purchases')]
@@ -333,7 +334,7 @@ class Purchase
 
     #[ORM\ManyToOne(targetEntity: Branch::class, inversedBy: 'Purchases')]
     #[ORM\JoinColumn(nullable: true)]
-    #[Groups(['purchase:read', 'purchase:write'])]
+    #[Groups(['purchase:read', 'purchase:write', 'purchase:session:write'])]
     private ?Branch $branch = null;
 
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
