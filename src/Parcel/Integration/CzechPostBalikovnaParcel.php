@@ -52,7 +52,7 @@ class CzechPostBalikovnaParcel implements ParcelServiceInterface
         private readonly bool                 $enabled = false,
     )
     {
-        $this->baseUrl = in_array($environment, ['test', 'dev'], true) ? self::SANDBOX_URL : self::PROD_URL;
+        $this->baseUrl = $environment === 'prod' ? self::PROD_URL : self::SANDBOX_URL;
     }
 
     /**

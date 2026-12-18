@@ -242,6 +242,21 @@ class CzechPostParcelTest extends TestCase
         $this->assertStringStartsWith('https://b2b-test.postaonline.cz:444/restservices/ZSKService/v1/', $capturedUrl);
     }
 
+    public function testCreateParcel_usesSandboxUrlInStageEnvironment(): void
+    {
+        $capturedUrl = null;
+        $httpClient = new MockHttpClient(function (string $method, string $url) use (&$capturedUrl) {
+            $capturedUrl = $url;
+            return new MockResponse(self::successResponse());
+        });
+
+        $this->makeService($httpClient, environment: 'stage')->createParcel(
+            $this->makePurchase($this->makeTransportation('c2VjcmV0'))
+        );
+
+        $this->assertStringStartsWith('https://b2b-test.postaonline.cz:444/restservices/ZSKService/v1/', $capturedUrl);
+    }
+
     public function testCreateParcel_usesProdUrlInProdEnvironment(): void
     {
         $capturedUrl = null;

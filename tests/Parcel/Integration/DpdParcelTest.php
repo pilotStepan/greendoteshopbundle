@@ -490,6 +490,21 @@ class DpdParcelTest extends TestCase
         $this->assertStringStartsWith('https://shipping.dpdgroup.com/api/v1.1/', $capturedUrl);
     }
 
+    public function testCreateParcel_usesSandboxUrlInStageEnvironment(): void
+    {
+        $capturedUrl = null;
+        $httpClient = new MockHttpClient(function (string $method, string $url) use (&$capturedUrl) {
+            $capturedUrl = $url;
+            return new MockResponse(self::successResponse());
+        });
+
+        $this->makeService($httpClient, environment: 'stage')->createParcel(
+            $this->makePurchase($this->makeTransportation('jwt123'))
+        );
+
+        $this->assertStringStartsWith('https://nst-preprod.dpsin.dpdgroup.com/api/v1.1/', $capturedUrl);
+    }
+
     public function testGetParcelStatus_statusCodeMinus1_returnsCancelled(): void
     {
         $httpClient = new MockHttpClient(new MockResponse(self::statusResponse(52172, -1)));

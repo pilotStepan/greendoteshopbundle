@@ -228,8 +228,8 @@ readonly class GPWebpay implements PaymentGatewayInterface
             ),
         ];
 
-        return in_array($this->environment, ['test', 'dev'], true)
-            ? Settings::createForTest(...$args)
-            : Settings::createForProduction(...$args);
+        return $this->environment === 'prod'
+            ? Settings::createForProduction(...$args)
+            : Settings::createForTest(...$args);
     }
 }

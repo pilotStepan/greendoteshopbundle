@@ -92,6 +92,7 @@ class GoPayClientTest extends TestCase
         $this->assertStringStartsWith(GoPayClient::PRODUCTION_URL . '/', $this->firstRequestUrl('', 'prod'));
         $this->assertStringStartsWith(GoPayClient::SANDBOX_URL . '/', $this->firstRequestUrl('', 'dev'));
         $this->assertStringStartsWith(GoPayClient::SANDBOX_URL . '/', $this->firstRequestUrl('', 'test'));
+        $this->assertStringStartsWith(GoPayClient::SANDBOX_URL . '/', $this->firstRequestUrl('', 'stage'));
         // e.g. a staging server running in prod environment with sandbox credentials
         $this->assertStringStartsWith(GoPayClient::SANDBOX_URL . '/', $this->firstRequestUrl(GoPayClient::SANDBOX_URL, 'prod'));
     }

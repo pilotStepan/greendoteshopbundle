@@ -51,11 +51,7 @@ class GoPayClient
 
     private static function defaultApiUrl(string $environment): string
     {
-        if (in_array($environment, ['dev', 'test'], true)) {
-            return self::SANDBOX_URL;
-        }
-
-        return self::PRODUCTION_URL;
+        return $environment === 'prod' ? self::PRODUCTION_URL : self::SANDBOX_URL;
     }
 
     public function getGoId(): int
